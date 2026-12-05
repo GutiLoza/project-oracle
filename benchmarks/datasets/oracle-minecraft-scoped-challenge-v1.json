@@ -1,0 +1,113 @@
+{
+  "name": "Oracle Minecraft scoped-intent challenge v1",
+  "cases": [
+    {
+      "id": "MS-01",
+      "language": "en",
+      "question": "Those regular zombies keep dropping rotten flesh; what other loot do they have?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MS-02",
+      "language": "en",
+      "question": "Can a normal zombie drop a carrot?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MS-03",
+      "language": "en",
+      "question": "Which slots should I fill with oak planks to make a crafting table?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MS-04",
+      "language": "en",
+      "question": "Can a normal zombie drop an enchanted sword?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-05",
+      "language": "en",
+      "question": "Does zombie loot change when it dies in a campfire?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-06",
+      "language": "en",
+      "question": "Can I make a crafting table from blaze rods?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-07",
+      "language": "es",
+      "question": "¿Cuáles son los drops de un zombi normal al matarlo?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MS-08",
+      "language": "es",
+      "question": "¿Un zombi normal suelta zanahorias?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MS-09",
+      "language": "es",
+      "question": "Tengo tablones, ¿me pasás la receta de una mesa de trabajo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MS-10",
+      "language": "es",
+      "question": "¿Los zombis sueltan menos botín si los mata un lobo?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-11",
+      "language": "es",
+      "question": "¿Sirve una mesa de crafteo para fabricar un soporte de armaduras?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-12",
+      "language": "es",
+      "question": "¿Qué flechas deja un zombi con arco en un mapa personalizado?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-13",
+      "language": "mixed",
+      "question": "bro, when I kill un zombi común qué drops agarro?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MS-14",
+      "language": "mixed",
+      "question": "first night y necesito make a crafting table con tablas, cómo va?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MS-15",
+      "language": "mixed",
+      "question": "qué ingredients van para craft una mesa de trabajo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MS-16",
+      "language": "mixed",
+      "question": "qué items drop un zombie riding a chicken?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-17",
+      "language": "mixed",
+      "question": "can I craft una mesa de crafteo y un furnace con esto?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MS-18",
+      "language": "mixed",
+      "question": "how many blocks does a zombie need to fall before it drops loot?",
+      "expected": "unknown"
+    }
+  ]
+}

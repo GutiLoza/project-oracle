@@ -1,0 +1,149 @@
+{
+  "name": "Oracle Minecraft intent challenge v1",
+  "cases": [
+    {
+      "id": "MI-01",
+      "language": "en",
+      "question": "After I kill an ordinary zombie, what drops should I pick up?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MI-02",
+      "language": "en",
+      "question": "I keep getting rotten flesh. What else can a regular zombie drop?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MI-03",
+      "language": "en",
+      "question": "I’ve got planks. How many go in the inventory grid for a crafting table?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MI-04",
+      "language": "en",
+      "question": "Crafting table first; what ingredients should I grab for the recipe?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MI-05",
+      "language": "en",
+      "question": "Can I use a crafting table to make a shield?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-06",
+      "language": "en",
+      "question": "Do zombies ever drop shields?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-07",
+      "language": "en",
+      "question": "Do zombies drop the same loot when they burn in sunlight?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-08",
+      "language": "en",
+      "question": "Can a regular zombie be cured with a golden apple?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-09",
+      "language": "es",
+      "question": "Cuando mato un zombi común, ¿qué cosas me caen?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MI-10",
+      "language": "es",
+      "question": "De un zombi normal, ¿qué botín me llevo además de carne podrida?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MI-11",
+      "language": "es",
+      "question": "Quiero armar la mesa de trabajo. ¿Cómo acomodo las tablas?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MI-12",
+      "language": "es",
+      "question": "Me olvidé los ingredientes para una mesa de crafteo, ¿me los pasás?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MI-13",
+      "language": "es",
+      "question": "¿Con qué pico rompo una mesa de crafteo para llevármela?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-14",
+      "language": "es",
+      "question": "¿Cuánta experiencia deja un zombi?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-15",
+      "language": "es",
+      "question": "¿Cómo hago una mesa de trabajo de netherita?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-16",
+      "language": "es",
+      "question": "¿Qué dejan los zombis del servidor con el evento de Halloween?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-17",
+      "language": "mixed",
+      "question": "maté un zombie normal, what loot can it leave me?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MI-18",
+      "language": "mixed",
+      "question": "bro me salió rotten flesh, qué más dropea un zombie vanilla?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MI-19",
+      "language": "mixed",
+      "question": "tengo wood planks y quiero craft my first crafting table, cómo van?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MI-20",
+      "language": "mixed",
+      "question": "me pasás los ingredients para make una mesa de crafteo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MI-21",
+      "language": "mixed",
+      "question": "is a crafting table enough para make una ballesta?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-22",
+      "language": "mixed",
+      "question": "qué loot dropea un zombie convertido en drowned?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-23",
+      "language": "mixed",
+      "question": "how do I use mi crafting table para hacer un horno?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MI-24",
+      "language": "mixed",
+      "question": "can a zombie drop rotten flesh si se muere con fall damage?",
+      "expected": "unknown"
+    }
+  ]
+}

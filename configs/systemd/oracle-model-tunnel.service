@@ -1,0 +1,31 @@
+[Unit]
+Description=Private Oracle inference SSH forward
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=oracle-bridge
+Group=oracle-bridge
+RuntimeDirectory=oracle-model-tunnel
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/ssh -NT -F /dev/null -S none \
+  -o BatchMode=yes -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+  -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+  -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o HostKeyAlias=oracle-model-host \
+  -o UserKnownHostsFile=/etc/oracle-bridge/known_hosts -o GlobalKnownHostsFile=/dev/null \
+  -o ForwardAgent=no -o ExitOnForwardFailure=yes -o ConnectTimeout=5 \
+  -o ServerAliveInterval=10 -o ServerAliveCountMax=2 \
+  -o StreamLocalBindMask=0177 -o StreamLocalBindUnlink=yes \
+  -i /var/lib/oracle-bridge/.ssh/model_ed25519 \
+  -L /run/oracle-model-tunnel/model.sock:127.0.0.1:8080 oracle-model-forward@@ORACLE_HOST@
+Restart=always
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,221 @@
+{
+  "name": "Oracle Minecraft matching evaluation v1",
+  "cases": [
+    {
+      "id": "MM-01",
+      "language": "en",
+      "question": "Do zombies drop anything other than rotten flesh?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-02",
+      "language": "en",
+      "question": "What's in a regular zombie's loot table?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-03",
+      "language": "en",
+      "question": "What loot do I get for killing a normal zombie?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-04",
+      "language": "en",
+      "question": "Where do I put the planks to make a crafting table?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-05",
+      "language": "en",
+      "question": "What's the crafting table recipe?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-06",
+      "language": "en",
+      "question": "Can I make a crafting table straight from my inventory?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-07",
+      "language": "en",
+      "question": "What do drowned drop?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-08",
+      "language": "en",
+      "question": "What are the odds that a zombie drops an iron ingot?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-09",
+      "language": "en",
+      "question": "What do regular zombies drop on our server?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-10",
+      "language": "en",
+      "question": "Why can't I open my crafting table?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-11",
+      "language": "en",
+      "question": "How do I make a crafting table out of cobblestone?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-12",
+      "language": "en",
+      "question": "What do zombies drop and how do I make a crafting table?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-13",
+      "language": "es",
+      "question": "¿Qué dejan los zombis cuando los matás?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-14",
+      "language": "es",
+      "question": "¿Los zombies sueltan algo aparte de carne podrida?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-15",
+      "language": "es",
+      "question": "¿Cuál es el botín de un zombi normal?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-16",
+      "language": "es",
+      "question": "Che, ¿cuál es la receta para una mesa de crafteo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-17",
+      "language": "es",
+      "question": "¿En qué casillas pongo las tablas para una mesa de trabajo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-18",
+      "language": "es",
+      "question": "¿Cómo se hace una mesa de crafteo desde el inventario?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-19",
+      "language": "es",
+      "question": "¿Qué sueltan los zombis aldeanos?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-20",
+      "language": "es",
+      "question": "¿Qué porcentaje de zombis suelta papa?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-21",
+      "language": "es",
+      "question": "¿Qué añadieron a los drops de zombie en nuestro servidor?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-22",
+      "language": "es",
+      "question": "¿Cómo saco más espacio en la mesa de crafteo?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-23",
+      "language": "es",
+      "question": "¿Dónde dejó mi mesa el admin?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-24",
+      "language": "es",
+      "question": "¿Qué suelta un zombi con Saqueo III?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-25",
+      "language": "mixed",
+      "question": "bro, qué loot dropean los zombies normales?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-26",
+      "language": "mixed",
+      "question": "qué drops tienen los zombies vanilla?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-27",
+      "language": "mixed",
+      "question": "los zombies drop anything aparte de carne podrida?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MM-28",
+      "language": "mixed",
+      "question": "bro, cómo craft una crafting table?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-29",
+      "language": "mixed",
+      "question": "cuántas planks necesito para una mesa de crafteo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-30",
+      "language": "mixed",
+      "question": "cómo va el recipe de crafting table?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MM-31",
+      "language": "mixed",
+      "question": "qué loot dropean los baby zombies?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-32",
+      "language": "mixed",
+      "question": "qué drops tienen los zombies con el modpack?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-33",
+      "language": "mixed",
+      "question": "bro how do I move mi crafting table?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-34",
+      "language": "mixed",
+      "question": "mi crafting table no abre, what now?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-35",
+      "language": "mixed",
+      "question": "cuántas planks necesito para un shield?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MM-36",
+      "language": "mixed",
+      "question": "can zombies drop carrots y cómo uso la mesa?",
+      "expected": "unknown"
+    }
+  ]
+}

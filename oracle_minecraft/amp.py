@@ -1,0 +1,171 @@
+"""Connect AMP console events to Oracle through caller-supplied I/O."""
+
+import asyncio
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+import time
+
+from .chat import PLAYER_NAME, tellraw
+from .engine import Oracle
+from .player_events import PlayerEvent
+from .routing import addressed_question, online_count_language
+
+
+AMP_DATE = re.compile(r"/Date\(([0-9]{1,15})\)/")
+AMP_UTC_DATE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.([0-9]{1,7}))?Z")
+MAX_FRAME_LENGTH = 16_384
+MAX_CHAT_CHARS = 256
+MAX_RECENT_EVENTS = 256
+AMP_DELIVERY_MARGIN_S = 0.5
+
+
+@dataclass(frozen=True)
+class ChatEvent:
+    player: str
+    contents: str
+    epoch_ms: int
+
+
+def parse_chat_event(frame):
+    if not isinstance(frame, (str, bytes)) or len(frame) > MAX_FRAME_LENGTH:
+        return None
+    try:
+        envelope = json.loads(frame)
+    except (UnicodeError, ValueError, RecursionError):
+        return None
+    if not isinstance(envelope, dict) or envelope.get("Message") != "ConsoleEntry":
+        return None
+    return parse_chat_fields(envelope.get("Parameters"))
+
+
+def amp_epoch_ms(timestamp):
+    raw = AMP_DATE.fullmatch(timestamp)
+    if raw:
+        return int(raw[1])
+    utc = AMP_UTC_DATE.fullmatch(timestamp)
+    if not utc:
+        return None
+    # The WebSocket uses the JSON date wrapper. Polling emits ISO UTC, with
+    # up to seven fractional digits that older Python versions may reject.
+    try:
+        second = datetime.strptime(utc[1], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    return int(second.timestamp()) * 1000 + int((utc[2] or "").ljust(3, "0")[:3])
+
+
+def parse_chat_fields(fields):
+    """Validate the common fields in AMP console deltas and live chat frames."""
+    if not isinstance(fields, dict) or fields.get("Type") != "Chat":
+        return None
+    player = fields.get("Source")
+    contents = fields.get("Contents")
+    timestamp = fields.get("Timestamp")
+    if (
+        not isinstance(player, str)
+        or not PLAYER_NAME.fullmatch(player)
+        or not isinstance(contents, str)
+        or not 0 < len(contents) <= MAX_CHAT_CHARS
+        or any(char in contents for char in "\r\n\x00")
+        or not isinstance(timestamp, str)
+    ):
+        return None
+    stamp = amp_epoch_ms(timestamp)
+    if stamp is None:
+        return None
+    return ChatEvent(player, contents, stamp)
+
+
+def parse_player_event(fields, event_types):
+    """Accept a structured event only with an explicitly supplied type mapping."""
+    if not isinstance(fields, dict):
+        return None
+    event_type = fields.get("Type")
+    if not isinstance(event_type, str) or event_type == "Chat":
+        return None
+    kind = event_types.get(event_type)
+    if kind not in ("join", "leave"):
+        return None
+    player, timestamp = fields.get("Source"), fields.get("Timestamp")
+    if not isinstance(player, str) or not PLAYER_NAME.fullmatch(player) or not isinstance(timestamp, str):
+        return None
+    stamp = amp_epoch_ms(timestamp)
+    return PlayerEvent(kind, player, stamp) if stamp is not None else None
+
+
+class AmpAdapter:
+    """Accept frames from one verified instance and emit literal AMP reply payloads.
+
+    The caller owns the authenticated connection. Its publisher accepts an AMP
+    reply payload and a monotonic delivery deadline, and returns whether it
+    accepted the payload without blocking.
+    """
+
+    def __init__(self, inference, publish, report, *, wall_clock=time.time, session_lines=None, send_reply=None,
+                 send_generated=None, send_online_count=None, recent_events=None, recent_conversations=None,
+                 repair_context=False):
+        self.publish = publish
+        self.report = report
+        self.wall_clock = wall_clock
+        self.started_ms = int(wall_clock() * 1000)
+        self.recent = {}
+        self.send_online_count = send_online_count
+        self.recent_events = recent_events
+        self.recent_conversations = recent_conversations
+        self.oracle = Oracle(inference, send_reply if send_reply is not None else self.send, report,
+                             delivery_margin_s=AMP_DELIVERY_MARGIN_S,
+                             session_lines=session_lines, send_generated=send_generated, repair_context=repair_context)
+
+    def send(self, player, text, deadline):
+        return self.publish({"message": tellraw(player, text)}, deadline)
+
+    def submit(self, frame):
+        self.submit_event(parse_chat_event(frame))
+
+    def submit_event(self, event, *, repair_item=None, repair_token=None):
+        if self.oracle.closed:
+            return False
+        received = asyncio.get_running_loop().time()
+        now_ms = self.wall_clock() * 1000
+        question = addressed_question(event.contents) if event else None
+        if not question:
+            return False
+
+        age = (now_ms - event.epoch_ms) / 1000
+        if event.epoch_ms < self.started_ms or not 0 <= age < self.oracle.deadline_s:
+            self.report(event="amp_timestamp_rejected")
+            return False
+
+        self.recent = {key: end for key, end in self.recent.items() if end > received}
+        fields = json.dumps([event.player.casefold(), event.epoch_ms, event.contents])
+        fingerprint = hashlib.blake2s(fields.encode()).digest()
+        if fingerprint in self.recent:
+            self.report(event="amp_duplicate")
+            return False
+        if len(self.recent) >= MAX_RECENT_EVENTS:
+            self.report(event="amp_replay_buffer_full")
+            return False
+
+        started = received - age
+        deadline = started + self.oracle.deadline_s
+        self.recent[fingerprint] = deadline
+        if self.send_online_count is not None:
+            language = online_count_language(question)
+            if language:
+                return self.send_online_count(event.player, language, deadline)
+        event_prompt = self.recent_events.prompt(question, int(now_ms)) if self.recent_events is not None else None
+        conversation = None
+        if event_prompt is None and self.recent_conversations is not None:
+            conversation = self.recent_conversations.begin(event.player, question, received, deadline)
+        self.oracle.submit(event.player, event.contents, started, repair_item=repair_item, repair_token=repair_token,
+                           event_prompt=event_prompt, conversation=conversation)
+        return True
+
+    async def close(self):
+        await self.oracle.close()
+        self.recent.clear()
+        if self.recent_conversations is not None:
+            self.recent_conversations.slots.clear()

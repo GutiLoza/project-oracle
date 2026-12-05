@@ -1,0 +1,15 @@
+/.private/
+/.env
+/.env.*
+!/.env.example
+/.venv/
+/build/
+/artifacts/
+/models/
+*.gguf
+*.gguf.part
+*.pem
+*.key
+*.log
+__pycache__/
+.DS_Store

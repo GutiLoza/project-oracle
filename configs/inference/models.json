@@ -1,0 +1,94 @@
+{
+  "runtime": {
+    "repository": "https://github.com/ggml-org/llama.cpp",
+    "tag": "v1.1.0",
+    "commit": "171527522610996f5f0acf12334e185156ca8f44"
+  },
+  "metadata_checked_on": "2026-12-02",
+  "models": [
+    {
+      "upstream_repository": "Qwen/Qwen3.5-4B",
+      "upstream_reference_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "upstream_revision_verified_as_conversion_input": true,
+      "artifact_publisher": "ggml-org",
+      "artifact_repository": "ggml-org/Qwen3.5-4B-GGUF",
+      "artifact_revision": "8d43d974efc48399cb58957ad49c8b26bf5a109c",
+      "filename": "Qwen3.5-4B-Q4_K_M.gguf",
+      "size_bytes": 3032091584,
+      "sha256": "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+      "license": "apache-2.0",
+      "architecture": "qwen35",
+      "chat_template": {
+        "selection": "embedded_jinja",
+        "publisher_repository_metadata_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+        "enable_thinking_supported": true
+      },
+      "artifact_metadata_url": "https://huggingface.co/api/models/ggml-org/Qwen3.5-4B-GGUF/revision/8d43d974efc48399cb58957ad49c8b26bf5a109c?blobs=true",
+      "download_url": "https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/resolve/8d43d974efc48399cb58957ad49c8b26bf5a109c/Qwen3.5-4B-Q4_K_M.gguf",
+      "runtime_validation": "local_load_chat_template_and_streaming_smoke_passed"
+    },
+    {
+      "upstream_repository": "Qwen/Qwen3.5-2B",
+      "upstream_reference_revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+      "upstream_revision_verified_as_conversion_input": false,
+      "artifact_publisher": "unsloth",
+      "artifact_repository": "unsloth/Qwen3.5-2B-GGUF",
+      "artifact_revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+      "filename": "Qwen3.5-2B-Q4_K_M.gguf",
+      "size_bytes": 1280835840,
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "license": "apache-2.0",
+      "architecture": "qwen35",
+      "chat_template": {
+        "selection": "embedded_jinja",
+        "publisher_repository_metadata_sha256": "7f0e529032c25183bcd66c7f238da2d377f43be754a94e2725a58c4e16d2ed67",
+        "enable_thinking_supported": true
+      },
+      "artifact_metadata_url": "https://huggingface.co/api/models/unsloth/Qwen3.5-2B-GGUF/revision/f6d5376be1edb4d416d56da11e5397a961aca8ae?blobs=true",
+      "download_url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+      "runtime_validation": "local_load_chat_template_and_streaming_smoke_passed"
+    },
+    {
+      "upstream_repository": "Qwen/Qwen3.5-0.8B",
+      "upstream_reference_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "upstream_revision_verified_as_conversion_input": false,
+      "artifact_publisher": "unsloth",
+      "artifact_repository": "unsloth/Qwen3.5-0.8B-GGUF",
+      "artifact_revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+      "filename": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "size_bytes": 532517120,
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "license": "apache-2.0",
+      "architecture": "qwen35",
+      "chat_template": {
+        "selection": "embedded_jinja",
+        "publisher_repository_metadata_sha256": "7f0e529032c25183bcd66c7f238da2d377f43be754a94e2725a58c4e16d2ed67",
+        "enable_thinking_supported": true
+      },
+      "artifact_metadata_url": "https://huggingface.co/api/models/unsloth/Qwen3.5-0.8B-GGUF/revision/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0?blobs=true",
+      "download_url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf",
+      "runtime_validation": "pending_local_load_and_chat_template_smoke_test"
+    },
+    {
+      "upstream_repository": "HuggingFaceTB/SmolLM3-3B",
+      "upstream_reference_revision": "a07cc9a04f16550a088caea529712d1d335b0ac1",
+      "upstream_revision_verified_as_conversion_input": false,
+      "artifact_publisher": "ggml-org",
+      "artifact_repository": "ggml-org/SmolLM3-3B-GGUF",
+      "artifact_revision": "4965cb60b150737b68a0408c36aeefb65078f894",
+      "filename": "SmolLM3-Q4_K_M.gguf",
+      "size_bytes": 1915305312,
+      "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+      "license": "apache-2.0",
+      "architecture": "smollm3",
+      "chat_template": {
+        "selection": "embedded_jinja",
+        "publisher_repository_metadata_sha256": "b9b66f04c64fbb8695cf5b35c37780efd0b8e0829fbfe3e30fafb9f469b7d30e",
+        "enable_thinking_supported": true
+      },
+      "artifact_metadata_url": "https://huggingface.co/api/models/ggml-org/SmolLM3-3B-GGUF/revision/4965cb60b150737b68a0408c36aeefb65078f894?blobs=true",
+      "download_url": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/resolve/4965cb60b150737b68a0408c36aeefb65078f894/SmolLM3-Q4_K_M.gguf",
+      "runtime_validation": "local_load_chat_template_and_streaming_smoke_passed"
+    }
+  ]
+}

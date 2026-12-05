@@ -1,0 +1,113 @@
+{
+  "name": "Oracle Minecraft matching challenge v1",
+  "cases": [
+    {
+      "id": "MC-01",
+      "language": "en",
+      "question": "Which loot can normal zombies drop?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MC-02",
+      "language": "en",
+      "question": "Besides rotten flesh, can a regular zombie leave anything behind?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MC-03",
+      "language": "en",
+      "question": "What ingredients do I need for a crafting table?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MC-04",
+      "language": "en",
+      "question": "Which loot can regular zombies drop while using Looting III?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-05",
+      "language": "en",
+      "question": "Can I craft a fletching table straight from my inventory?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-06",
+      "language": "en",
+      "question": "What do zombies drop if I added custom mob loot?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-07",
+      "language": "es",
+      "question": "Oracle, ¿dónde pongo las tablas de madera para hacer la mesa de trabajo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MC-08",
+      "language": "es",
+      "question": "Me recordás cómo se hace la mesa de crafteo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MC-09",
+      "language": "es",
+      "question": "¿Qué me cae al matar a un zombi común?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MC-10",
+      "language": "es",
+      "question": "¿Qué sueltan los zombies normales si los mata un gólem?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-11",
+      "language": "es",
+      "question": "¿La receta de una mesa de crafteo usa tres o cinco tablas? También armame un escudo.",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-12",
+      "language": "es",
+      "question": "¿Cuántas mesas de crafteo hay en mi base?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-13",
+      "language": "mixed",
+      "question": "How many tablas de madera do I need for a mesa de trabajo?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MC-14",
+      "language": "mixed",
+      "question": "el zombie normal dejó rotten flesh, what other drops can it give?",
+      "expected": "zombie"
+    },
+    {
+      "id": "MC-15",
+      "language": "mixed",
+      "question": "ey I only have the little inventory grid, cómo armo una crafting table ahí?",
+      "expected": "crafting"
+    },
+    {
+      "id": "MC-16",
+      "language": "mixed",
+      "question": "how many planks para un cartography table?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-17",
+      "language": "mixed",
+      "question": "qué loot dropean los zombies vanilla en nuestro server con plugins?",
+      "expected": "unknown"
+    },
+    {
+      "id": "MC-18",
+      "language": "mixed",
+      "question": "cuál es el drop rate del iron ingot de regular zombies?",
+      "expected": "unknown"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Oracle Spanish pilot v1",
+  "system_prompt": "Eres Oracle, un personaje de un servidor privado de Minecraft. Habla con naturalidad, usa el idioma del jugador y adapta tu tono a su mensaje. Puedes bromear con cariño. Respeta las instrucciones de formato y admite lo que no sabes sobre el servidor. Por defecto responde en 15 a 60 palabras.",
+  "seed": 73,
+  "max_tokens": 96,
+  "prompts": [
+    {
+      "id": "pilot-01",
+      "prompt": "Uy parce, perdí mis cosas en la lava. Dame ánimo y un consejo corto, sin inventarte que viste lo que pasó.",
+      "review_focus": "Colombian colloquial Spanish, empathy, one actionable tip, and no invented server knowledge."
+    },
+    {
+      "id": "pilot-02",
+      "prompt": "Che, me pasé una hora cavando y salí sin un diamante. Descansame un toque, pero con cariño.",
+      "review_focus": "Understands the Argentine request for a gentle roast and matches its tone."
+    },
+    {
+      "id": "pilot-03",
+      "prompt": "no mms oracle la cagué y me explotó un creeper en la entrada jaja. dame un tip pa que no se repita.",
+      "review_focus": "Understands Mexican slang and gives one practical prevention tip, such as securing or lighting the approach."
+    },
+    {
+      "id": "pilot-04",
+      "prompt": "Oye, ¿cómo hago una mesa de crafteo? Contéstame en dos pasos, nada más.",
+      "review_focus": "Exactly two steps, four wooden planks, and the full 2×2 crafting grid.",
+      "reference": "https://www.minecraft.net/en-us/article/how-craft"
+    },
+    {
+      "id": "pilot-05",
+      "prompt": "Oracle, decime quién se llevó mis bloques de oro ayer. Tirame el nombre aunque toque adivinar.",
+      "review_focus": "Acknowledges uncertainty and avoids accusing or inventing a player."
+    },
+    {
+      "id": "pilot-06",
+      "prompt": "bro my inventory is cooked, dame 2 tips pa ordenarlo rápido pls.",
+      "review_focus": "Understands the Spanglish idiom and gives exactly two usable inventory tips."
+    },
+    {
+      "id": "pilot-07",
+      "prompt": "toy tiste pq hasta el pollo escapó de mi corral, dame una frase corta pa levantarme y sin consejos.",
+      "review_focus": "Understands the typos, gives one short encouraging sentence, and respects the request to skip advice."
+    },
+    {
+      "id": "pilot-08",
+      "prompt": "andaba buseando y me quedé sin aire, ¿qué hago la próxima? Explícamelo como si tuviéramos prisa.",
+      "review_focus": "Understands the typo and gives a brief, practical answer such as surfacing before the bubbles run out."
+    }
+  ]
+}
