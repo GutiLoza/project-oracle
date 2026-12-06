@@ -1,6 +1,6 @@
 # Phase 05 — Known-player roster and server-lore install proposal
 
-Status: **proposed, awaiting owner approval to run.** Nothing has been installed on the Minecraft VM.
+Status: **deployed and verified live (Dec 6, 2026).** The owner installed `build/oracle-roster-lore.tgz` (`9fc5c302…`) on the Minecraft VM and confirmed it is working in-game.
 
 ## Purpose
 
