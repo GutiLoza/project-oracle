@@ -41,3 +41,7 @@ python3 -B scripts/build_bridge_pyz.py --output build/oracle-minecraft-bridge.py
 - [Oracle-Bench v1 corpus & persona screens](docs/benchmarks/oracle-bench-v1.md) · [Casual persona](docs/benchmarks/oracle-casual-persona.md) · [Language & uncertainty](docs/benchmarks/oracle-persona-language.md)
 - [Minecraft grounding pilot](docs/benchmarks/oracle-minecraft-grounding.md) · [Fact-first follow-up](docs/benchmarks/oracle-minecraft-fact-first.md) · [Paraphrase matching](docs/benchmarks/oracle-minecraft-matching.md) · [Timed replies](docs/benchmarks/oracle-timed-minecraft-replies.md)
 - [Loopback queue & cancellation](docs/benchmarks/oracle-loopback-reliability.md) · [Automatic restart recovery](docs/benchmarks/oracle-restart-recovery.md)
+
+## License
+
+Project code is released under the [MIT License](LICENSE). Model weights and `llama.cpp` carry their own licenses; see the [license register](licenses/README.md).
