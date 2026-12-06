@@ -1,6 +1,6 @@
 # Project Oracle
 
-Oracle is a self-hosted, Spanish-first bilingual AI companion for a private vanilla Minecraft Java Edition 1.21.2 server (up to 14 players). It runs locally on CPU-only hardware (`llama.cpp` + `Qwen3.5-4B-Q4_K_M`) with zero paid APIs, zero client mods, and zero third-party Python dependencies.
+Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Minecraft Java Edition server (up to 14 players; currently running version 26.3, with fact cards written for Vanilla 1.21.2). It runs locally on CPU-only hardware (`llama.cpp` + `Qwen3.5-4B-Q4_K_M`) with zero paid APIs, zero client mods, and zero third-party Python dependencies.
 
 - **[Architecture & Operations Guide](docs/ARCHITECTURE.md)** — system topology, security boundaries, KV prefix-cache benchmarks, active configs, and build/test commands.
 

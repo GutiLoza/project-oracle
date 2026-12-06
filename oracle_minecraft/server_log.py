@@ -41,6 +41,9 @@ DEATH_LINE = re.compile(
     r"[^\r\n]{0,120})$"
 )
 CUSTOM_ITEM_SUFFIX = re.compile(r" using \[.*\]$")
+# Newer server builds log broadcast messages (joins, leaves, deaths, advancements) with this
+# fixed prefix. Player chat keeps its "<Name>" prefix, so it can never reach the exact-line patterns.
+SYSTEM_CHAT_PREFIX = "System chat: "
 
 
 def parse_vanilla_log_line(line, epoch_ms):
@@ -50,6 +53,8 @@ def parse_vanilla_log_line(line, epoch_ms):
     if not match:
         return None
     body = match["body"]
+    if body.startswith(SYSTEM_CHAT_PREFIX):
+        body = body[len(SYSTEM_CHAT_PREFIX):]
     if not body or body[0] in "<[*/ ":
         return None
     joined = JOIN_LINE.fullmatch(body)

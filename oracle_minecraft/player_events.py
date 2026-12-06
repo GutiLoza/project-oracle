@@ -7,15 +7,16 @@ import re
 EVENT_TTL_MS = 10 * 60 * 1000
 EVENT_LIMIT = 32
 PLAYER = r"(?P<player>[A-Za-z0-9_]{1,16})"
+WHEN_ES = r"(?:hace poco|reci[eé]n|recientemente)"
 QUESTIONS = (
     ("en", "join", rf"who joined(?: the server)? recently|did {PLAYER} join(?: the server)? recently"),
     ("en", "leave", rf"who left(?: the server)? recently|did {PLAYER} leave(?: the server)? recently"),
     ("en", "death", rf"who died(?: on (?:this|the) server)?(?: recently)?|(?:did|how did) {PLAYER} die(?: recently)?"),
     ("en", "death", rf"what happened to {PLAYER}"),
-    ("es", "join", rf"qui[eé]n (?:entr[oó]|se conect[oó]) hace poco|{PLAYER} (?:entr[oó]|se conect[oó]) hace poco"),
-    ("es", "leave", rf"qui[eé]n (?:sali[oó]|se desconect[oó]|se fue) hace poco|{PLAYER} (?:sali[oó]|se desconect[oó]|se fue) hace poco"),
-    ("es", "death", rf"qui[eé]n(?: se)? muri[oó](?: en (?:este|el) servidor)?(?: hace poco)?|(?:c[oó]mo )?(?:se )?muri[oó] {PLAYER}(?: hace poco)?"),
-    ("es", "death", rf"{PLAYER} (?:se )?muri[oó](?: hace poco)?"),
+    ("es", "join", rf"qui[eé]n (?:entr[oó]|se conect[oó]) {WHEN_ES}|{PLAYER} (?:entr[oó]|se conect[oó]) {WHEN_ES}"),
+    ("es", "leave", rf"qui[eé]n (?:sali[oó]|se desconect[oó]|se fue) {WHEN_ES}|{PLAYER} (?:sali[oó]|se desconect[oó]|se fue) {WHEN_ES}"),
+    ("es", "death", rf"qui[eé]n(?: se)? muri[oó](?: en (?:este|el) servidor)?(?: {WHEN_ES})?|(?:c[oó]mo )?(?:se )?muri[oó] {PLAYER}(?: {WHEN_ES})?"),
+    ("es", "death", rf"{PLAYER} (?:se )?muri[oó](?: {WHEN_ES})?"),
     ("es", "death", rf"qu[eé] le pas[oó] a {PLAYER}"),
 )
 EVENT_QUESTIONS = tuple(

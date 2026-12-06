@@ -1,6 +1,6 @@
 # Project Oracle — Architecture & Operations Guide
 
-Oracle is a self-hosted, Spanish-first bilingual AI companion for a private vanilla Minecraft Java Edition 1.21.2 server (up to 14 players). It runs 100% locally on CPU-only hardware with zero paid APIs, zero client mods, and zero external Python dependencies.
+Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Minecraft Java Edition server (up to 14 players; currently running version 26.3, with fact cards written for Vanilla 1.21.2). It runs 100% locally on CPU-only hardware with zero paid APIs, zero client mods, and zero external Python dependencies.
 
 ## System Topology
 
@@ -16,7 +16,7 @@ Oracle is a self-hosted, Spanish-first bilingual AI companion for a private vani
 +-----------------------------------+                                              |
                                                                                    |
 +----------------------------------------------------------------------------------+----+
-|  Minecraft VM (CubeCoders AMP + Official Vanilla Java 1.21.2)                         |
+|  Minecraft VM (CubeCoders AMP + Java server 26.3)                                     |
 |                                                                                       |
 |  oracle-model-tunnel.service  ---> /run/oracle-model-tunnel/model.sock (0600)         |
 |  oracle-minecraft-bridge.service (unprivileged oracle-bridge user)                    |
@@ -56,6 +56,14 @@ Enabling bounded KV prompt-prefix caching (`--cache-ram 256` on `llama-server` +
 | **Median** | **6.268 s** | **0.736 s** | **8.591 s** | **2.587 s** | — |
 
 Reproduce anytime with [benchmark_prefix_cache.py](../benchmarks/scripts/benchmark_prefix_cache.py).
+
+## Known Limits (Dec 2026)
+
+- **Server version:** the live server runs Minecraft 26.3 with plugins still undecided. The 35 fact cards target Vanilla 1.21.2 Survival and are frozen until the version and plugin set are final. Recipes, mob behavior and gamerule names may differ.
+- **Log format:** this server logs broadcasts as `System chat: <player> joined the game`. [server_log.py](../oracle_minecraft/server_log.py) strips that one prefix and still rejects `<Player>` chat. A version or plugin change can alter these formats without raising an error. Re-test joins after any server update.
+- **Deaths:** with `show_death_messages` set to `false` (renamed from `showDeathMessages` in 1.21.11), vanilla writes no death lines, so Oracle cannot report deaths. Joins and leaves work. Advancement lines are untested on this version.
+- **Tone:** the model sometimes turns dry sarcasm into hostility on questions it cannot answer. The persona is unchanged pending a benchmark.
+- **Hardware:** the i5-12500 clone comparison with the prefix cache was not run. Oracle stays on its current host until a measured performance problem appears.
 
 ## Active Production Configs vs. Historical Benchmarks
 

@@ -42,6 +42,39 @@ class RecentPlayerEventTests(unittest.TestCase):
         self.assertEqual(len(buffer.events), 0)
 
 
+    def test_spanish_recent_event_questions_accept_reciente_wordings(self):
+        now = 10_000_000
+        buffer = RecentPlayerEvents(now - 1000)
+        buffer.record(PlayerEvent("join", "Miner_1", now - 500), now)
+        buffer.record(PlayerEvent("death", "Miner_1", now - 400, detail="fell from a high place"), now)
+        for question, kind in (("quien entro recien", "join"), ("¿Quién entró recién?", "join"),
+                               ("quién se conectó recientemente", "join"),
+                               ("¿qué le pasó a Miner_1?", "death"), ("quien murio recien", "death"),
+                               ("Miner_1 murió recién", "death")):
+            prompt = buffer.prompt(question, now)
+            self.assertIsNotNone(prompt, question)
+            self.assertEqual(prompt.observed.kind, kind, question)
+            self.assertEqual(prompt.observed.player, "Miner_1", question)
+        self.assertIsNone(buffer.prompt("quien entro a la casa", now))
+
+
+class ServerLogFormatTests(unittest.TestCase):
+    def test_system_chat_prefixed_lines_parse_but_chat_stays_rejected(self):
+        line = "[15:19:27] [Server thread/INFO]: {}\n"
+        self.assertEqual(parse_vanilla_log_line(line.format("System chat: Miner_1 joined the game"), 5),
+                         PlayerEvent("join", "Miner_1", 5))
+        self.assertEqual(parse_vanilla_log_line(line.format("System chat: Miner_1 left the game"), 6),
+                         PlayerEvent("leave", "Miner_1", 6))
+        self.assertEqual(parse_vanilla_log_line(line.format("System chat: Miner_1 fell from a high place"), 7),
+                         PlayerEvent("death", "Miner_1", 7, detail="fell from a high place"))
+        # Real captured spoof attempt and chat-wrapped variants must stay ignored.
+        self.assertIsNone(parse_vanilla_log_line(line.format("<Miner_1> Miner_1 joined the game"), 8))
+        self.assertIsNone(parse_vanilla_log_line(line.format("System chat: <Bob> Miner_1 joined the game"), 9))
+        self.assertIsNone(parse_vanilla_log_line(line.format("System chat: Bob » Miner_1 joined the game"), 9))
+        self.assertIsNone(parse_vanilla_log_line(line.format("System chat: System chat: A joined the game"), 9))
+        self.assertIsNone(parse_vanilla_log_line(line.format("System chat:  Miner_1 joined the game"), 9))
+
+
 class EventBridgeTests(unittest.IsolatedAsyncioTestCase):
     async def test_simulated_amp_events_are_scoped_to_the_question_and_session(self):
         deltas, listening, replies = asyncio.Queue(), asyncio.Queue(), asyncio.Queue()
