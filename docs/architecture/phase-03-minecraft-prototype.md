@@ -225,7 +225,7 @@ The owner confirmed readiness and host headroom. One listening window elapsed wi
 The adapter now requests the configured model path and accepts exactly that path or the bare pinned filename. It logs a distinct category for a server error frame and for an unexpected model ID. Local regression coverage exercises the deployed path in the complete AMP mock and rejects another path with the same filename. All 21 local tests passed. The replacement archive is `build/oracle-amp-model-pilot-v3.pyz`, SHA-256 `5a5259f625d80af4c783ccebd998c63a0244b853413a278b3fa63640aa3a9ecf`. The one live request was consumed. The console-input grant was removed, AMP was verified read-only, and both SSH sockets were closed. A fresh read-only Oracle check confirmed that the original inference service remained active and loopback-bound. Successful live generation and client-visible latency remain pending another approved test.
 
 ```bash
-sudo -H -u amp ampinstmgr ShowInstanceInfo Minecraft01
+sudo -H -u amp ampinstmgr ShowInstanceInfo <instance-name>
 python3 -B ./oracle-amp-pilot.pyz \
   --amp-url 'http://127.0.0.1:<instance-web-port>' --direct-instance \
   --username oracle-pilot --password

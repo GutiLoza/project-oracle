@@ -298,12 +298,12 @@ class ConversationBridgeTests(unittest.IsolatedAsyncioTestCase):
                 with log_path.open("a", encoding="utf-8") as handle:
                     handle.write("[12:05:00] [Server thread/INFO]: Tomas has made the advancement [Diamonds!]\n")
                 await incoming.put(("Tomas", "al fin encontré diamantes"))
-                await incoming.put(("Sebas", "Oracle es demasiado molesta no crees tomas"))
+                await incoming.put(("PlayerOne", "Oracle es demasiado molesta no crees tomas"))
                 reply = await asyncio.wait_for(acknowledgments.get(), 2)
                 self.assertIn("espaldas", reply)
                 self.assertIn("Tomas logró [Diamonds!]", requests[-1][0]["content"])
                 self.assertIn("Tomas: al fin encontré diamantes", requests[-1][-1]["content"])
-                self.assertIn("Mensaje actual de Sebas: Oracle es demasiado molesta no crees tomas",
+                self.assertIn("Mensaje actual de PlayerOne: Oracle es demasiado molesta no crees tomas",
                               requests[-1][-1]["content"])
                 # Immediate second indirect mention should be suppressed by cooldown.
                 await incoming.put(("Tomas", "sí, oracle habla mucho"))
