@@ -151,6 +151,12 @@ The [six synthetic cases](../../benchmarks/datasets/oracle-current-message-v1.js
 
 All 12 replies completed, passed the bridge checks, and stayed below the token cap. Neither version supplied a fabricated day, coordinates, or race time in the three unavailable-information cases. The candidate explicitly acknowledged the brick house, unlike the baseline, and then gave a dismissive answer. It omitted the spruce bridge in its location reply and missed the oak detail in the tavern name, which the baseline used. This is mixed evidence for preserving the current message. Median completion was 8.20 seconds for the live pilot prompt and 9.92 seconds for the candidate. The service remained healthy and guest swap counters stayed flat. Keep the live pilot prompt. Store the captures and blind review privately. No production changes were made for this comparison.
 
+### Regional-accent prompt screen (Cali Spanish)
+
+On December 6, 2026, a 12-case synthetic screen (`build/oracle-cali-screen.tgz`, SHA-256 `21b60960109e40282ed2b179227282baa4f22a714e4ef7dac04b0098d708287f`) compared the live baseline (`oracle-persona-casual-mood-v1.txt`, 1,007 chars) against two longer Colombian/Cali Spanish prompt variants (`cali3`, 1,254 chars; `cali4`, 1,348 chars) on the existing 4B service under `--bridge-prompts` (`cache_prompt=False`). All 36 streams completed with zero token-cap hits; bridge acceptance was 12/12 for baseline (12.31 s median end-to-end), 10/12 for `cali3` (14.86 s), and 11/12 for `cali4` (15.70 s).
+
+In the blind `baseline` vs `cali4` review (stored privately in `.private/cali-screen/`), the owner selected `baseline` on `CALI-04` and `neither` on the remaining reviewed pairs, stopping early because both arms—and especially the slang-prompted variant—felt unnatural. Inspection after unblinding showed that listing regional slang words in the 4B system prompt caused the model to spam expressions (`¡Qué chimba!`) out of context (including on lava deaths and insults) and corrupted a verified cobblestone count (7 instead of 8). Both Cali drafts were discarded and the live `oracle-persona-casual-mood-v1.txt` persona was kept unchanged. Regional-accent tuning via prompting is paused on 4B; authentic regional voice would require a larger model or a future LoRA fine-tune.
+
 ## Human scoring
 
 | Dimension | Weight | Applicability |

@@ -6,9 +6,9 @@
 - **First live test (single player) found two bugs:**
   1. Spanish event questions matched only `hace poco`. `recién` fell through to the model, which produced an unhelpful, hostile reply.
   2. This server logs broadcast lines as `System chat: <player> joined the game`, so joins and leaves were never parsed. A typed spoof line (`<PlayerOne> PlayerOne joined the game`) was correctly ignored.
-- **Fix: built locally, awaiting install** (below).
-- **Open:** the player death line never appeared in the log. This is likely a `showDeathMessages` gamerule. Deaths and advancement formats under the new prefix are untested live.
-- **Open:** the log header reports `version 26.3` and a `Sprint Racer` world, not the Vanilla 1.21.2 Survival server assumed by the fact cards. Docs that say "Official Vanilla 1.21.2" need review once the owner confirms the setup.
+- **Fix: deployed and verified (Dec 6, 2026).** The owner installed `build/oracle-syschat.tgz` (`93959e98…`) and verified in-game that leaving, rejoining, and asking `Oracle, ¿quién entró recién?` returned the expected join reply.
+- **Deaths:** confirmed `show_death_messages` (renamed from `showDeathMessages` in Java 1.21.11+) is `false` on the server, so death lines are not written to `latest.log`. Advancements under `System chat:` and live `latest.log` rotation remain untested.
+- **Server version:** the owner confirmed staying on Minecraft `26.3` (with future plugins still undecided). The 35 fact cards remain frozen at Vanilla 1.21.2 until the final plugin set is chosen.
 
 ## Fix: `System chat:` prefix and `recién` wordings
 
