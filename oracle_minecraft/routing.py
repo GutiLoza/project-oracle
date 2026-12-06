@@ -117,11 +117,11 @@ def online_count_language(question):
     return None
 
 
-def unverified_attestation_language(question):
+def unverified_attestation_language(question, *, allow_server_state_question=False):
     """Recognize requests to certify player-supplied evidence or specific live state."""
     normalized = normalize_question(question)
     for language in CLAIMED_SERVER_EVIDENCE:
-        if SERVER_STATE_QUESTIONS[language].fullmatch(normalized):
+        if not allow_server_state_question and SERVER_STATE_QUESTIONS[language].fullmatch(normalized):
             return language
         if ATTESTATION_REQUEST[language].search(normalized) and (
             CLAIMED_SERVER_EVIDENCE[language].search(normalized) or CURRENT_SETTING_CLAIM[language].search(normalized)

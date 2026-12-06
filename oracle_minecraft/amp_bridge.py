@@ -16,7 +16,9 @@ from .chat import tellraw
 from .conversation import RecentConversations, RoomChatBuffer
 from .engine import MAX_PENDING
 from .inference import Inference, InferenceError
+from .knowledge import FactIndex, load_server_lore
 from .player_events import PlayerEvent, RecentPlayerEvents
+from .roster import PlayerRoster
 from .routing import addressed_question, detect_language, explicit_item_question, mentioned_question
 from .server_log import ServerLogTailer
 
@@ -88,10 +90,13 @@ def report(**event):
 
 async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_context=False,
                         online_count_source=None, player_event_types=None, conversation_context=False,
-                        conversation_ttl_s=None, server_log_path=None, mention_anywhere=False, room_chat=False):
+                        conversation_ttl_s=None, server_log_path=None, mention_anywhere=False, room_chat=False,
+                        roster_paths=(), server_lore_path=None):
     """Drain the backlog and serve fresh chat with an optional online count source."""
     loop = asyncio.get_running_loop()
     session_started = loop.time()
+    player_roster = PlayerRoster(roster_paths) if roster_paths else None
+    fact_index = FactIndex(lore_entries=load_server_lore(server_lore_path)) if server_lore_path is not None else None
     log_tailer = None
     if server_log_path is not None:
         log_tailer = ServerLogTailer(server_log_path)
@@ -161,7 +166,8 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
                          send_tracked_reply=send if repair_context or conversation_context else None,
                          send_online_count=send_online_count if online_count_source is not None else None,
                          recent_events=recent_events, recent_conversations=recent_conversations,
-                         repair_context=repair_context, mention_anywhere=mention_anywhere)
+                         repair_context=repair_context, mention_anywhere=mention_anywhere,
+                         fact_index=fact_index, player_roster=player_roster)
     publisher = asyncio.create_task(publish())
     emit(event="bridge_listening", audience="public", deadline_s=adapter.oracle.deadline_s)
     try:
@@ -239,7 +245,7 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
 async def run_bridge(client, inference, username, password, emit, *, reconnect_s=1.0, poll_s=POLL_S,
                      repair_context=False, online_count_source=None, online_count=False, player_event_types=None,
                      conversation_context=False, conversation_ttl_s=None, server_log_path=None,
-                     mention_anywhere=False, room_chat=False):
+                     mention_anywhere=False, room_chat=False, roster_paths=(), server_lore_path=None):
     """Reconnect without replaying console history or in-flight sends."""
     delay = reconnect_s
     loop = asyncio.get_running_loop()
@@ -272,7 +278,8 @@ async def run_bridge(client, inference, username, password, emit, *, reconnect_s
                                 online_count_source=online_count_source, player_event_types=player_event_types,
                                 conversation_context=conversation_context, conversation_ttl_s=conversation_ttl_s,
                                 server_log_path=server_log_path, mention_anywhere=mention_anywhere,
-                                room_chat=room_chat)
+                                room_chat=room_chat, roster_paths=roster_paths,
+                                server_lore_path=server_lore_path)
         except (AmpError, InferenceError, OSError, asyncio.TimeoutError) as error:
             if stage == "amp_login" and isinstance(error, AmpError) and str(error) in {
                 "amp_login_failed", "amp_auth_or_permission", "amp_request_rejected",
@@ -307,6 +314,10 @@ def main():
                         help="allow llama-server KV prompt-prefix caching (default: enabled)")
     parser.add_argument("--server-log", type=Path, default=None,
                         help="optional read-only vanilla logs/latest.log path for recent event awareness")
+    parser.add_argument("--roster-file", action="append", type=Path, default=[],
+                        help="optional read-only whitelist.json or usercache.json path (repeatable)")
+    parser.add_argument("--server-lore", type=Path, default=None,
+                        help="optional read-only owner-maintained server-lore.json path")
     parser.add_argument("--mention-anywhere", action=argparse.BooleanOptionalAction, default=True,
                         help="reply whenever Oracle's name is mentioned in chat (default: enabled)")
     parser.add_argument("--room-chat", action=argparse.BooleanOptionalAction, default=True,
@@ -322,6 +333,18 @@ def main():
             probe_tailer.close()
         except (OSError, ValueError) as error:
             report(event="bridge_configuration_invalid", stage="server_log", error=type(error).__name__)
+            return 78
+    if args.roster_file:
+        try:
+            PlayerRoster(args.roster_file)
+        except (OSError, ValueError, UnicodeDecodeError) as error:
+            report(event="bridge_configuration_invalid", stage="roster", error=type(error).__name__)
+            return 78
+    if args.server_lore is not None:
+        try:
+            load_server_lore(args.server_lore)
+        except (OSError, ValueError, UnicodeDecodeError) as error:
+            report(event="bridge_configuration_invalid", stage="server_lore", error=type(error).__name__)
             return 78
     try:
         password = read_credential(args.credential_file)
@@ -348,7 +371,9 @@ def main():
                              conversation_ttl_s=args.conversation_ttl,
                              server_log_path=args.server_log,
                              mention_anywhere=args.mention_anywhere,
-                             room_chat=args.room_chat)
+                             room_chat=args.room_chat,
+                             roster_paths=tuple(args.roster_file),
+                             server_lore_path=args.server_lore)
         except asyncio.CancelledError:
             return 0
         except AmpError as error:

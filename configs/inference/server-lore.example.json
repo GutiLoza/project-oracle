@@ -1,0 +1,23 @@
+[
+  {
+    "id": "rule_keep_inventory",
+    "anchors": ["keepinventory", "inventario"],
+    "keywords": "keepInventory regla morir perder items cosas drop",
+    "es": "En este servidor, keepInventory está desactivado: si morís, soltás tus cosas donde caíste.",
+    "en": "On this server, keepInventory is off: if you die, you drop your items where you fell."
+  },
+  {
+    "id": "place_spawn_plaza",
+    "anchors": ["plaza", "spawn"],
+    "keywords": "plaza del spawn punto inicial centro reglas carteles",
+    "es": "La Plaza del Spawn es el punto de entrada común del servidor; no se construyen granjas ni trampas ahí.",
+    "en": "Spawn Plaza is the shared server entrance; no farms or traps are allowed there."
+  },
+  {
+    "id": "joke_cursed_bridge",
+    "anchors": ["puente", "maldito"],
+    "keywords": "puente maldito caerse lava broma chiste servidor",
+    "es": "El Puente Maldito tiene fama de cobrar más armaduras que el Dragón del End porque nadie le pone barandas.",
+    "en": "The Cursed Bridge is famous for claiming more armor sets than the Ender Dragon because nobody builds railings."
+  }
+]

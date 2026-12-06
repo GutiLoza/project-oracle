@@ -39,12 +39,15 @@ class Generation:
 class Oracle:
     def __init__(self, inference, send, report, choose=random.choice,
                  notice_s=None, deadline_s=None, delivery_margin_s=DELIVERY_MARGIN_S,
-                 session_lines=None, send_tracked_reply=None, repair_context=False, public_chat=False):
+                 session_lines=None, send_tracked_reply=None, repair_context=False, public_chat=False,
+                 fact_index=None, player_roster=None):
         self.inference = inference
         self.send = send
         self.send_tracked_reply = send_tracked_reply
         self.repair_context = repair_context
         self.public_chat = public_chat
+        self.fact_index = DEFAULT_FACTS if fact_index is None else fact_index
+        self.player_roster = player_roster
         self.report = report
         self.choose = choose
         default_notice, default_deadline = (
@@ -82,6 +85,13 @@ class Oracle:
             task.add_done_callback(lambda _: self.pending.pop(player))
             return
 
+        if self.player_roster is not None and self.public_chat:
+            roster_reply = self.player_roster.list_reply(question)
+            if roster_reply is not None:
+                _lang, text = roster_reply
+                self.deliver(player, "roster_list", text, started)
+                return
+
         route = route_question(question)
         if route.kind == "reference" and (self.public_chat or self.session_lines is None):
             # The publisher records context only after AMP acknowledges delivery.
@@ -93,7 +103,15 @@ class Oracle:
             self.deliver(player, "reference", REPLIES[route.language][route.value], started, prompt=tracked)
             return
         character = self.public_chat or self.session_lines is not None
-        unverified_language = unverified_attestation_language(question) if character else None
+        lore_topic, lore_fact = (
+            self.fact_index.lookup_lore(question, route.language)
+            if character and self.public_chat and route.kind != "joke"
+            else ("", "")
+        )
+        unverified_language = (
+            unverified_attestation_language(question, allow_server_state_question=bool(lore_fact))
+            if character else None
+        )
         if unverified_language:
             self.deliver(player, "server_state_unverified", UNVERIFIED_STATE[unverified_language], started)
             return
@@ -127,9 +145,15 @@ class Oracle:
                     topic = conversation.previous.reviewed_topic
             fact = FACTS[route.language].get(topic, "")
             if not fact and topic:
-                fact = DEFAULT_FACTS.card(topic, route.language)
+                fact = self.fact_index.card(topic, route.language)
+            if not fact and lore_fact and repair_subject is None:
+                topic, fact = lore_topic, lore_fact
+            if not fact and self.player_roster is not None and self.public_chat and repair_subject is None and route.kind != "joke":
+                roster_fact = self.player_roster.player_fact(question, route.language)
+                if roster_fact:
+                    fact = roster_fact
             if not fact and self.public_chat and repair_subject is None and route.kind != "joke" and not PRIVATE_STATE.search(question):
-                matched_topic, matched_fact = DEFAULT_FACTS.lookup(question, route.language)
+                matched_topic, matched_fact = self.fact_index.lookup(question, route.language)
                 if matched_fact:
                     topic, fact = matched_topic, matched_fact
             route = CharacterPrompt(

@@ -107,7 +107,7 @@ class AmpAdapter:
 
     def __init__(self, inference, publish, report, *, wall_clock=time.time, session_lines=None, send_reply=None,
                  send_tracked_reply=None, send_online_count=None, recent_events=None, recent_conversations=None,
-                 repair_context=False, public_chat=False, mention_anywhere=False):
+                 repair_context=False, public_chat=False, mention_anywhere=False, fact_index=None, player_roster=None):
         self.publish = publish
         self.report = report
         self.wall_clock = wall_clock
@@ -120,7 +120,7 @@ class AmpAdapter:
         self.oracle = Oracle(inference, send_reply if send_reply is not None else self.send, report,
                              delivery_margin_s=AMP_DELIVERY_MARGIN_S,
                              session_lines=session_lines, send_tracked_reply=send_tracked_reply, repair_context=repair_context,
-                             public_chat=public_chat)
+                             public_chat=public_chat, fact_index=fact_index, player_roster=player_roster)
 
     def send(self, player, text, deadline):
         return self.publish({"message": tellraw(player, text)}, deadline)
