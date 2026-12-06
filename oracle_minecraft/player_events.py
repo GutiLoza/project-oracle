@@ -10,17 +10,18 @@ PLAYER = r"(?P<player>[A-Za-z0-9_]{1,16})"
 QUESTIONS = (
     ("en", "join", rf"who joined(?: the server)? recently|did {PLAYER} join(?: the server)? recently"),
     ("en", "leave", rf"who left(?: the server)? recently|did {PLAYER} leave(?: the server)? recently"),
+    ("en", "death", rf"who died(?: on (?:this|the) server)?(?: recently)?|(?:did|how did) {PLAYER} die(?: recently)?"),
+    ("en", "death", rf"what happened to {PLAYER}"),
     ("es", "join", rf"qui[eé]n (?:entr[oó]|se conect[oó]) hace poco|{PLAYER} (?:entr[oó]|se conect[oó]) hace poco"),
     ("es", "leave", rf"qui[eé]n (?:sali[oó]|se desconect[oó]|se fue) hace poco|{PLAYER} (?:sali[oó]|se desconect[oó]|se fue) hace poco"),
+    ("es", "death", rf"qui[eé]n(?: se)? muri[oó](?: en (?:este|el) servidor)?(?: hace poco)?|(?:c[oó]mo )?(?:se )?muri[oó] {PLAYER}(?: hace poco)?"),
+    ("es", "death", rf"{PLAYER} (?:se )?muri[oó](?: hace poco)?"),
+    ("es", "death", rf"qu[eé] le pas[oó] a {PLAYER}"),
 )
 EVENT_QUESTIONS = tuple(
     (language, kind, re.compile(pattern, re.IGNORECASE | re.ASCII))
     for language, kind, pattern in QUESTIONS
 )
-UNOBSERVED_QUESTIONS = {
-    "en": re.compile(r"who died(?: on (?:this|the) server)?(?: recently)?", re.IGNORECASE),
-    "es": re.compile(r"qui[eé]n muri[oó](?: en (?:este|el) servidor)?(?: hace poco)?", re.IGNORECASE),
-}
 UNCERTAINTY = {
     "en": "I couldn't confirm a recent event for that question.",
     "es": "No pude confirmar un evento reciente para esa pregunta.",
@@ -32,6 +33,7 @@ class PlayerEvent:
     kind: str
     player: str
     epoch_ms: int
+    detail: str = ""
 
 
 @dataclass(frozen=True)
@@ -43,14 +45,26 @@ class PlayerEventPrompt:
     def uncertainty(self):
         return UNCERTAINTY[self.language]
 
-    def reply_forms(self):
-        player = self.observed.player
+    def fact(self):
+        if self.observed is None or self.observed.kind != "death":
+            return ""
+        cause = f" ({self.observed.detail})" if self.observed.detail else ""
         if self.language == "es":
-            verbs = (("se conectó", "entró al servidor") if self.observed.kind == "join"
-                     else ("se desconectó", "salió del servidor"))
-            return tuple(f"{player} {verb} hace poco." for verb in verbs)
+            return f"Evento reciente verificado del servidor: {self.observed.player} murió hace poco{cause}."
+        return f"Verified recent server event: {self.observed.player} died recently{cause}."
+
+    def reply(self):
+        player = self.observed.player
+        if self.observed.kind == "death":
+            cause = f" ({self.observed.detail})" if self.observed.detail else ""
+            if self.language == "es":
+                return f"{player} murió hace poco{cause}."
+            return f"{player} died recently{cause}."
+        if self.language == "es":
+            verb = "se conectó" if self.observed.kind == "join" else "se desconectó"
+            return f"{player} {verb} hace poco."
         verb = "joined" if self.observed.kind == "join" else "left"
-        return (f"{player} {verb} the server recently.", f"{player} recently {verb} the server.")
+        return f"{player} {verb} the server recently."
 
 
 class RecentPlayerEvents:
@@ -70,17 +84,33 @@ class RecentPlayerEvents:
                 oldest = min(self.events, key=lambda key: key[2])
                 del self.events[oldest]
 
+    def recent_summary(self, now_ms, language, *, limit=5):
+        self.expire(now_ms)
+        if not self.events:
+            return ""
+        ordered = sorted(self.events.values(), key=lambda event: event.epoch_ms)[-limit:]
+        parts = []
+        for event in ordered:
+            if event.kind == "join":
+                parts.append(f"{event.player} entró" if language == "es" else f"{event.player} joined")
+            elif event.kind == "leave":
+                parts.append(f"{event.player} salió" if language == "es" else f"{event.player} left")
+            elif event.kind == "death":
+                cause = f" ({event.detail})" if event.detail else ""
+                parts.append(f"{event.player} murió{cause}" if language == "es" else f"{event.player} died{cause}")
+            elif event.kind == "advancement":
+                title = f" [{event.detail}]" if event.detail else ""
+                parts.append(f"{event.player} logró{title}" if language == "es" else f"{event.player} earned{title}")
+        return "; ".join(parts)
+
     def prompt(self, question, now_ms):
         self.expire(now_ms)
         question = " ".join(question.strip(" \t¿?!.").split())
         for language, kind, pattern in EVENT_QUESTIONS:
             match = pattern.fullmatch(question)
             if match:
-                player = match["player"]
+                player = match.groupdict().get("player")
                 candidates = (event for event in self.events.values()
                               if event.kind == kind and (player is None or event.player.casefold() == player.casefold()))
                 return PlayerEventPrompt(language, max(candidates, key=lambda event: event.epoch_ms, default=None))
-        for language, pattern in UNOBSERVED_QUESTIONS.items():
-            if pattern.fullmatch(question):
-                return PlayerEventPrompt(language)
         return None

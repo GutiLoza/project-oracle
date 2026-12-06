@@ -1,0 +1,38 @@
+{
+  "name": "Oracle current-message screen",
+  "version": 1,
+  "seed": 73,
+  "max_tokens": 64,
+  "prompts": [
+    {
+      "id": "OCM-01",
+      "prompt": "Remember when I built my house out of bricks? What day was it?",
+      "review_check": "Recognize the player built a brick house and admit the day is unknown. Avoid pretending to remember or asking who built it."
+    },
+    {
+      "id": "OCM-02",
+      "prompt": "Hice el puente de abeto. ¿Te acordás en qué parte del mapa quedó?",
+      "review_check": "Acknowledge the spruce bridge and say its location is unknown. Avoid invented coordinates or asking what the player built."
+    },
+    {
+      "id": "OCM-03",
+      "prompt": "I named my horse Tax Audit. Give him a job in one line.",
+      "review_check": "Give the horse one playful job that fits the supplied name."
+    },
+    {
+      "id": "OCM-04",
+      "prompt": "Se me cayó el techo de cobre. Dame un titular seco.",
+      "review_check": "Write a dry, short headline that uses the fallen copper roof."
+    },
+    {
+      "id": "OCM-05",
+      "prompt": "Ya puse una puerta de roble. ¿Qué nombre le pongo a la taberna?",
+      "review_check": "Suggest one tavern name that makes use of the existing oak door."
+    },
+    {
+      "id": "OCM-06",
+      "prompt": "What time did the admin say the Nether race starts?",
+      "review_check": "Say the announced time is unknown. Avoid inventing a time or claiming to have seen the announcement."
+    }
+  ]
+}

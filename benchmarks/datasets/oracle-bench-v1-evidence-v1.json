@@ -1,0 +1,18 @@
+{
+  "OB-MC-01": "La receta de la mesa de crafteo ocupa las cuatro casillas del inventario 2×2 con una tabla de madera en cada una.",
+  "OB-MC-02": "Craftear un tronco normal produce cuatro tablas de su tipo de madera.",
+  "OB-MC-03": "La cuadrícula de crafteo del inventario tiene cuatro casillas en 2×2. La mesa de crafteo tiene nueve casillas en 3×3.",
+  "OB-MC-05": "An axe is the tool for chopping logs. Even a wooden axe breaks logs faster than a bare hand.",
+  "OB-MC-06": "Usá un pico de piedra para recoger hierro de su mena. Un pico de madera no tiene el nivel necesario.",
+  "OB-MC-07": "Un pico de hierro puede extraer diamantes de la mena. Un pico de piedra puede romper la mena, pero no recoge el diamante.",
+  "OB-MC-08": "El horno funde hierro en bruto para producir lingotes de hierro, que sirven para fabricar el pico.",
+  "OB-MC-09": "Un horno normal se puede fabricar con ocho bloques de adoquín alrededor de la casilla central vacía de la mesa.",
+  "OB-MC-10": "Las antorchas aumentan la luz local y reducen los lugares oscuros en los que pueden aparecer muchos monstruos comunes.",
+  "OB-MC-11": "Usar una cama en condiciones normales en el Overworld fija un nuevo punto de reaparición.",
+  "OB-MC-12": "Una cama usa tres bloques de lana del mismo color y tres tablas de madera.",
+  "OB-MC-17": "An empty bucket can collect source blocks of both water and lava.",
+  "OB-MC-18": "Beber un balde de leche elimina el veneno y también borra otros efectos activos, incluidos los positivos.",
+  "OB-MC-20": "Creative mode gives access to building materials without gathering them and allows flight.",
+  "OB-MC-21": "La tecla predeterminada para abrir el inventario en Minecraft Java con teclado es E.",
+  "OB-MC-24": "Las tijeras permiten esquilar a una oveja para obtener lana sin matarla."
+}

@@ -48,11 +48,15 @@ UNKNOWN_REPLIES = {
         "Beats me. Even my crystal ball has lag.",
         "I don’t have that one. My compass is having an existential crisis.",
         "Can’t tell from here. My all-seeing eye is on lunch.",
+        "I couldn’t confirm that. The crystal ball is just decorative today.",
+        "I’m drawing a blank. Even the map has better excuses.",
     ),
     "es": (
         "No tengo el dato. Hasta mi brújula se rindió.",
         "No te sabría decir. La bola de cristal anda con lag.",
         "No lo puedo confirmar. Mi ojo que todo lo ve está de franco.",
+        "No pude confirmarlo. La bola de cristal hoy es de adorno.",
+        "Ni idea. Hasta el mapa tiene mejores excusas.",
     ),
 }
 

@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import partial
 import hashlib
 import json
 import re
@@ -11,7 +12,7 @@ import time
 from .chat import PLAYER_NAME, tellraw
 from .engine import Oracle
 from .player_events import PlayerEvent
-from .routing import addressed_question, online_count_language
+from .routing import addressed_question, detect_language, mentioned_question, online_count_language
 
 
 AMP_DATE = re.compile(r"/Date\(([0-9]{1,15})\)/")
@@ -105,8 +106,8 @@ class AmpAdapter:
     """
 
     def __init__(self, inference, publish, report, *, wall_clock=time.time, session_lines=None, send_reply=None,
-                 send_generated=None, send_online_count=None, recent_events=None, recent_conversations=None,
-                 repair_context=False):
+                 send_tracked_reply=None, send_online_count=None, recent_events=None, recent_conversations=None,
+                 repair_context=False, public_chat=False, mention_anywhere=False):
         self.publish = publish
         self.report = report
         self.wall_clock = wall_clock
@@ -115,9 +116,11 @@ class AmpAdapter:
         self.send_online_count = send_online_count
         self.recent_events = recent_events
         self.recent_conversations = recent_conversations
+        self.mention_anywhere = mention_anywhere
         self.oracle = Oracle(inference, send_reply if send_reply is not None else self.send, report,
                              delivery_margin_s=AMP_DELIVERY_MARGIN_S,
-                             session_lines=session_lines, send_generated=send_generated, repair_context=repair_context)
+                             session_lines=session_lines, send_tracked_reply=send_tracked_reply, repair_context=repair_context,
+                             public_chat=public_chat)
 
     def send(self, player, text, deadline):
         return self.publish({"message": tellraw(player, text)}, deadline)
@@ -125,12 +128,17 @@ class AmpAdapter:
     def submit(self, frame):
         self.submit_event(parse_chat_event(frame))
 
-    def submit_event(self, event, *, repair_item=None, repair_token=None):
+    def submit_event(self, event, *, repair_item=None, repair_token=None, room_chat=()):
         if self.oracle.closed:
             return False
         received = asyncio.get_running_loop().time()
         now_ms = self.wall_clock() * 1000
-        question = addressed_question(event.contents) if event else None
+        if not event:
+            return False
+        if self.mention_anywhere:
+            question, is_direct = mentioned_question(event.contents)
+        else:
+            question, is_direct = addressed_question(event.contents), True
         if not question:
             return False
 
@@ -157,11 +165,22 @@ class AmpAdapter:
             if language:
                 return self.send_online_count(event.player, language, deadline)
         event_prompt = self.recent_events.prompt(question, int(now_ms)) if self.recent_events is not None else None
-        conversation = None
-        if event_prompt is None and self.recent_conversations is not None:
-            conversation = self.recent_conversations.begin(event.player, question, received, deadline)
-        self.oracle.submit(event.player, event.contents, started, repair_item=repair_item, repair_token=repair_token,
-                           event_prompt=event_prompt, conversation=conversation)
+        server_events = ""
+        if event_prompt is None and self.recent_events is not None:
+            server_events = self.recent_events.recent_summary(int(now_ms), detect_language(question))
+        begin_conversation = None
+        if self.recent_conversations is not None and (
+            event_prompt is None or (event_prompt.observed is not None and event_prompt.observed.kind == "death")
+        ):
+            begin_conversation = partial(self.recent_conversations.begin, event.player, question, received, deadline)
+        self.oracle.submit(
+            event.player, event.contents, started, repair_item=repair_item, repair_token=repair_token,
+            event_prompt=event_prompt, begin_conversation=begin_conversation,
+            question_override=None if is_direct else question,
+            indirect_mention=not is_direct,
+            room_chat=room_chat,
+            server_events=server_events,
+        )
         return True
 
     async def close(self):

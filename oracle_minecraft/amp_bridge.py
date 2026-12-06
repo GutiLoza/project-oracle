@@ -2,8 +2,8 @@
 
 import argparse
 import asyncio
-from collections import deque
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import signal
@@ -11,23 +11,23 @@ import stat
 import time
 
 from .amp import AMP_DELIVERY_MARGIN_S, AmpAdapter
-from .amp_pilot import AmpClient, AmpError, PLAYTEST_REQUESTS, POLL_S, SESSION_LINE_BATCH_S, report
+from .amp_client import AmpClient, AmpError, POLL_S
 from .chat import tellraw
-from .conversation import RecentConversations
+from .conversation import RecentConversations, RoomChatBuffer
 from .engine import MAX_PENDING
 from .inference import Inference, InferenceError
 from .player_events import PlayerEvent, RecentPlayerEvents
-from .routing import addressed_question, detect_language, explicit_item_question
+from .routing import addressed_question, detect_language, explicit_item_question, mentioned_question
+from .server_log import ServerLogTailer
 
 
-LANGUAGES = ("es", "en")
 OUTBOX_LIMIT = 16
 RECONNECT_MAX_S = 30
-REFILL_RETRY_S = 30
 REPAIR_CONTEXT_LIMIT = 14
 REPAIR_CONTEXT_TTL_S = 300
 ONLINE_COUNT_TTL_S = 5
 ONLINE_COUNT_QUERY_S = 1
+INDIRECT_COOLDOWN_S = 5.0
 MAX_PLAYERS = 14
 
 
@@ -82,34 +82,37 @@ def read_credential(path):
     return password
 
 
-async def refill(inference, pools, language):
-    loop = asyncio.get_running_loop()
-    pool = pools[language, "fallback"]
-    candidates = await inference.session_lines(
-        language, "fallback", PLAYTEST_REQUESTS - len(pool), loop.time() + SESSION_LINE_BATCH_S,
-    )
-    seen = {text.casefold() for text in pool}
-    for text in candidates:
-        if text.casefold() not in seen and len(pool) < PLAYTEST_REQUESTS:
-            seen.add(text.casefold())
-            pool.append(text)
+def report(**event):
+    print(json.dumps({"oracle": event}), flush=True)
 
 
-async def serve_session(client, inference, pools, emit, *, poll_s=POLL_S, repair_context=False,
-                        online_count_source=None, player_event_types=None, conversation_context=False):
+async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_context=False,
+                        online_count_source=None, player_event_types=None, conversation_context=False,
+                        conversation_ttl_s=None, server_log_path=None, mention_anywhere=False, room_chat=False):
     """Drain the backlog and serve fresh chat with an optional online count source."""
     loop = asyncio.get_running_loop()
     session_started = loop.time()
+    log_tailer = None
+    if server_log_path is not None:
+        log_tailer = ServerLogTailer(server_log_path)
+        log_tailer.open_at_end()
     async for _ in client.events():
         pass
     event_options = {"player_event_types": player_event_types} if player_event_types is not None else {}
-    recent_events = RecentPlayerEvents(int(time.time() * 1000)) if event_options else None
-    recent_conversations = RecentConversations() if conversation_context else None
+    recent_events = RecentPlayerEvents(int(time.time() * 1000)) if (event_options or log_tailer is not None) else None
+    if conversation_context:
+        recent_conversations = (
+            RecentConversations() if conversation_ttl_s is None else RecentConversations(ttl_s=conversation_ttl_s)
+        )
+    else:
+        recent_conversations = None
+    room_buffer = (
+        RoomChatBuffer(ttl_s=conversation_ttl_s) if (room_chat and conversation_ttl_s is not None)
+        else (RoomChatBuffer() if room_chat else None)
+    )
     outbox = asyncio.Queue(maxsize=OUTBOX_LIMIT)
-    pending_languages = {}
     repair_items = {}
-    refill_task = None
-    refill_after = 0.0
+    last_indirect_at = -INDIRECT_COOLDOWN_S
 
     def send(player, text, deadline, prompt=None, *, count_language=None):
         try:
@@ -138,7 +141,10 @@ async def serve_session(client, inference, pools, emit, *, poll_s=POLL_S, repair
             await client.reply(payload, deadline)
             acknowledged_at = loop.time()
             if recent_conversations is not None and prompt is not None and acknowledged_at < deadline:
-                recent_conversations.acknowledge(player, prompt.conversation, prompt.question, text, acknowledged_at)
+                recent_conversations.acknowledge(player, prompt.conversation, prompt.question, text, acknowledged_at,
+                                                 reviewed_topic=prompt.reviewed_topic)
+            if room_buffer is not None and acknowledged_at < deadline:
+                room_buffer.record("Oracle", text, acknowledged_at)
             if prompt is not None and prompt.repair_token is not None and acknowledged_at < deadline:
                 player_key = player.casefold()
                 context = repair_items.get(player_key)
@@ -151,23 +157,24 @@ async def serve_session(client, inference, pools, emit, *, poll_s=POLL_S, repair
                         repair_items.pop(player_key)
             emit(event="bridge_reply_acknowledged")
 
-    adapter = AmpAdapter(inference, None, emit, session_lines=pools, send_reply=send,
-                         send_generated=send if repair_context or conversation_context else None,
+    adapter = AmpAdapter(inference, None, emit, send_reply=send, public_chat=True,
+                         send_tracked_reply=send if repair_context or conversation_context else None,
                          send_online_count=send_online_count if online_count_source is not None else None,
                          recent_events=recent_events, recent_conversations=recent_conversations,
-                         repair_context=repair_context)
+                         repair_context=repair_context, mention_anywhere=mention_anywhere)
     publisher = asyncio.create_task(publish())
     emit(event="bridge_listening", audience="public", deadline_s=adapter.oracle.deadline_s)
     try:
         while True:
             if publisher.done():
                 publisher.result()
-            if refill_task is not None and refill_task.done():
+            if log_tailer is not None and recent_events is not None:
                 try:
-                    refill_task.result()
-                except (InferenceError, OSError, asyncio.TimeoutError):
-                    emit(event="bridge_fallback_refill_failed")
-                refill_task = None
+                    log_now_ms = int(time.time() * 1000)
+                    for log_event in log_tailer.poll(log_now_ms):
+                        recent_events.record(log_event, log_now_ms)
+                except (OSError, ValueError):
+                    emit(event="bridge_server_log_unavailable")
             async for event in client.events(**event_options):
                 if publisher.done():
                     publisher.result()
@@ -175,20 +182,24 @@ async def serve_session(client, inference, pools, emit, *, poll_s=POLL_S, repair
                     if recent_events is not None:
                         recent_events.record(event, int(time.time() * 1000))
                     continue
-                question = addressed_question(event.contents)
+                if mention_anywhere:
+                    question, is_direct = mentioned_question(event.contents)
+                else:
+                    question, is_direct = addressed_question(event.contents), True
+                now = loop.time()
+                room_snapshot = room_buffer.snapshot(now) if room_buffer is not None else ()
+                if room_buffer is not None:
+                    room_buffer.record(event.player, event.contents, now)
                 if not question:
                     continue
+                if not is_direct and now - last_indirect_at < INDIRECT_COOLDOWN_S:
+                    emit(event="bridge_indirect_cooldown")
+                    continue
                 language = detect_language(question)
-                reserved = sum(active_language == language for active_language in pending_languages.values())
-                if len(pools[language, "fallback"]) <= reserved or outbox.qsize() >= OUTBOX_LIMIT - 2 * MAX_PENDING:
+                if outbox.qsize() >= OUTBOX_LIMIT - 2 * MAX_PENDING:
                     emit(event="bridge_request_not_admitted")
                     continue
-                if refill_task is not None:
-                    refill_task.cancel()
-                    await asyncio.gather(refill_task, return_exceptions=True)
-                    refill_task = None
                 player_key = event.player.casefold()
-                now = loop.time()
                 context = repair_items.get(player_key)
                 if context is not None and context.expires <= now:
                     repair_items.pop(player_key, None)
@@ -197,23 +208,17 @@ async def serve_session(client, inference, pools, emit, *, poll_s=POLL_S, repair
                 if explicit_item:
                     # The new question supersedes the old item even if generation later abstains.
                     context = RepairContext(None, now + adapter.oracle.deadline_s)
-                if adapter.submit_event(event, repair_item=context.item if context else None, repair_token=context):
+                if adapter.submit_event(event, repair_item=context.item if context else None,
+                                        repair_token=context, room_chat=room_snapshot):
+                    if not is_direct:
+                        last_indirect_at = now
                     if explicit_item:
                         repair_items.pop(player_key, None)
                         if len(repair_items) >= REPAIR_CONTEXT_LIMIT:
                             repair_items.pop(next(iter(repair_items)))
                         repair_items[player_key] = context
-                    task = adapter.oracle.pending.get(event.player)
-                    if task is not None and task not in pending_languages:
-                        pending_languages[task] = language
-                        task.add_done_callback(pending_languages.pop)
-                    emit(event="bridge_admitted", language=language)
+                    emit(event="bridge_admitted", language=language, direct=is_direct)
 
-            if refill_task is None and not adapter.oracle.pending and loop.time() >= refill_after:
-                language = min(LANGUAGES, key=lambda value: len(pools[value, "fallback"]))
-                if len(pools[language, "fallback"]) <= MAX_PENDING:
-                    refill_task = asyncio.create_task(refill(inference, pools, language))
-                    refill_after = loop.time() + REFILL_RETRY_S
             await asyncio.sleep(poll_s)
             now = loop.time()
             repair_items = {player: entry for player, entry in repair_items.items() if entry.expires > now}
@@ -221,20 +226,21 @@ async def serve_session(client, inference, pools, emit, *, poll_s=POLL_S, repair
                 recent_events.expire(int(time.time() * 1000))
             if recent_conversations is not None:
                 recent_conversations.expire(now)
+            if room_buffer is not None:
+                room_buffer.expire(now)
     finally:
+        if log_tailer is not None:
+            log_tailer.close()
         publisher.cancel()
-        if refill_task is not None:
-            refill_task.cancel()
-            await asyncio.gather(refill_task, return_exceptions=True)
         await adapter.close()
         await asyncio.gather(publisher, return_exceptions=True)
 
 
 async def run_bridge(client, inference, username, password, emit, *, reconnect_s=1.0, poll_s=POLL_S,
                      repair_context=False, online_count_source=None, online_count=False, player_event_types=None,
-                     conversation_context=False):
+                     conversation_context=False, conversation_ttl_s=None, server_log_path=None,
+                     mention_anywhere=False, room_chat=False):
     """Reconnect without replaying console history or in-flight sends."""
-    pools = {(language, kind): deque() for language in LANGUAGES for kind in ("fallback", "notice")}
     delay = reconnect_s
     loop = asyncio.get_running_loop()
 
@@ -257,18 +263,16 @@ async def run_bridge(client, inference, username, password, emit, *, reconnect_s
         online_count_source = read_amp_count
     while True:
         listening_since = None
-        stage = "fallback_preparation"
+        stage = "amp_login"
         try:
-            for language in LANGUAGES:
-                if not pools[language, "fallback"]:
-                    await refill(inference, pools, language)
-            stage = "amp_login"
             await client.login(username, password=password)
             listening_since = loop.time()
             stage = "amp_session"
-            await serve_session(client, inference, pools, emit, poll_s=poll_s, repair_context=repair_context,
+            await serve_session(client, inference, emit, poll_s=poll_s, repair_context=repair_context,
                                 online_count_source=online_count_source, player_event_types=player_event_types,
-                                conversation_context=conversation_context)
+                                conversation_context=conversation_context, conversation_ttl_s=conversation_ttl_s,
+                                server_log_path=server_log_path, mention_anywhere=mention_anywhere,
+                                room_chat=room_chat)
         except (AmpError, InferenceError, OSError, asyncio.TimeoutError) as error:
             if stage == "amp_login" and isinstance(error, AmpError) and str(error) in {
                 "amp_login_failed", "amp_auth_or_permission", "amp_request_rejected",
@@ -296,7 +300,29 @@ def main():
     parser.add_argument("--inference-socket", type=Path, required=True, help="private inference forward")
     parser.add_argument("--repair-context", action="store_true", help="enable the experimental item follow-up context")
     parser.add_argument("--online-count", action="store_true", help="answer online count questions using AMP status")
+    parser.add_argument("--conversation-context", action=argparse.BooleanOptionalAction, default=True,
+                        help="keep bounded recent conversation context per player (default: enabled)")
+    parser.add_argument("--conversation-ttl", type=int, default=None, help="conversation context TTL in seconds (60-900)")
+    parser.add_argument("--cache-prompt", action=argparse.BooleanOptionalAction, default=True,
+                        help="allow llama-server KV prompt-prefix caching (default: enabled)")
+    parser.add_argument("--server-log", type=Path, default=None,
+                        help="optional read-only vanilla logs/latest.log path for recent event awareness")
+    parser.add_argument("--mention-anywhere", action=argparse.BooleanOptionalAction, default=True,
+                        help="reply whenever Oracle's name is mentioned in chat (default: enabled)")
+    parser.add_argument("--room-chat", action=argparse.BooleanOptionalAction, default=True,
+                        help="keep a tiny RAM-only buffer of recent public chat for context (default: enabled)")
     args = parser.parse_args()
+    if args.conversation_ttl is not None and not 60 <= args.conversation_ttl <= 900:
+        report(event="bridge_configuration_invalid", stage="arguments", error="ValueError")
+        return 78
+    if args.server_log is not None:
+        try:
+            probe_tailer = ServerLogTailer(args.server_log)
+            probe_tailer.open_at_end()
+            probe_tailer.close()
+        except (OSError, ValueError) as error:
+            report(event="bridge_configuration_invalid", stage="server_log", error=type(error).__name__)
+            return 78
     try:
         password = read_credential(args.credential_file)
     except (OSError, ValueError) as error:
@@ -306,7 +332,7 @@ def main():
         client = AmpClient(args.amp_url, None)
         if not client.origin.startswith("http://"):
             raise ValueError("expected loopback HTTP")
-        inference = Inference(args.inference_socket)
+        inference = Inference(args.inference_socket, cache_prompt=args.cache_prompt)
     except (OSError, ValueError) as error:
         report(event="bridge_configuration_invalid", stage="endpoints", error=type(error).__name__)
         return 78
@@ -317,7 +343,12 @@ def main():
         loop.add_signal_handler(signal.SIGTERM, task.cancel)
         try:
             await run_bridge(client, inference, args.username, password, report,
-                             repair_context=args.repair_context, online_count=args.online_count)
+                             repair_context=args.repair_context, online_count=args.online_count,
+                             conversation_context=args.conversation_context,
+                             conversation_ttl_s=args.conversation_ttl,
+                             server_log_path=args.server_log,
+                             mention_anywhere=args.mention_anywhere,
+                             room_chat=args.room_chat)
         except asyncio.CancelledError:
             return 0
         except AmpError as error:

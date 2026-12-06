@@ -11,7 +11,8 @@ UMask=0077
 LoadCredential=amp-password:/etc/oracle-bridge/amp-password
 ExecStart=/usr/bin/python3 -B /opt/oracle-bridge/oracle-minecraft-bridge.pyz \
   --amp-url http://127.0.0.1:@AMP_PORT@ --username @AMP_ACCOUNT@ \
-  --credential-file ${CREDENTIALS_DIRECTORY}/amp-password --inference-socket /run/oracle-model-tunnel/model.sock
+  --credential-file ${CREDENTIALS_DIRECTORY}/amp-password --inference-socket /run/oracle-model-tunnel/model.sock \
+  --cache-prompt --conversation-context
 Restart=on-failure
 RestartSec=5s
 RestartPreventExitStatus=78

@@ -1,58 +1,43 @@
 # Project Oracle
 
-Oracle is a Spanish-first bilingual character for a private Minecraft server. Phase 02 establishes CPU-only inference and measures performance, quality, and reliability on a dedicated Debian VM. Phase 03 starts with an offline-tested adapter for direct chat from vanilla Java clients.
+Oracle is a self-hosted, Spanish-first bilingual AI companion for a private vanilla Minecraft Java Edition 1.21.2 server (up to 14 players). It runs locally on CPU-only hardware (`llama.cpp` + `Qwen3.5-4B-Q4_K_M`) with zero paid APIs, zero client mods, and zero third-party Python dependencies.
 
-| Phase 02 work | Status |
-| --- | --- |
-| Guest discovery and fresh key-based SSH | Verified |
-| Clean pre-inference snapshot | Owner verified on December 2, 2026 |
-| Pinned llama.cpp build | Batch 1 complete and binaries verified |
-| Primary model download and temporary loopback smoke | Passed |
-| Persistent inference service | Active, enabled at boot, and verified |
-| Primary model warm HTTP output-cap benchmark | 15 sequential requests complete |
-| Primary model standalone throughput baseline | Six workloads and 30 samples complete |
-| Primary model thread-count sweep | Eight workloads and 40 samples complete |
-| Qwen3.5-2B candidate comparison | Throughput and HTTP complete, Spanish pilot ready for review |
-| SmolLM3-3B candidate screening | Throughput and HTTP complete, ten matched replies ready for blind review |
-| Oracle-Bench v1 corpus | 100 synthetic prompts and human scoring protocol ready |
-| Minecraft fact-sheet pilot | 24 matched requests complete, factual gains limited |
-| Minecraft fact-first follow-up | 22 matched requests complete, covered facts improved |
-| Timed Minecraft reply pilot | Local deadline and fallback verified, six live baseline streams |
-| Elytra spelling check | Five offline matches and five correct fallback cases |
-| Minecraft paraphrase benchmark | 54 offline cases, broader matching improved coverage |
-| Minecraft intent follow-up | 96 offline cases across four sets, flexible matching still misroutes lookalikes |
-| Qwen3.5-0.8B and formal quality runs | Pending |
-| Single-slot queue, client timeout and disconnect checks | Three live loopback passes complete |
-| Controlled process recovery | Automatic restart and streamed response verified |
-| Final reliability validation | Pending |
+- **[Architecture & Operations Guide](docs/ARCHITECTURE.md)** — system topology, security boundaries, KV prefix-cache benchmarks, active configs, and build/test commands.
 
-- [Read-only discovery and Batch 1 build results](docs/phase-02-discovery.md)
-- [Primary model smoke-test report](docs/benchmarks/qwen35-4b-loopback-smoke.md)
-- [Primary model warm HTTP benchmark](docs/benchmarks/qwen35-4b-deployed-http.md)
-- [Primary model standalone throughput benchmark](docs/benchmarks/qwen35-4b-llama-bench.md)
-- [Primary model thread-sweep report](docs/benchmarks/qwen35-4b-thread-sweep.md)
-- [Qwen3.5-2B and 4B comparison](docs/benchmarks/qwen35-2b-comparison.md)
-- [Blinded Spanish pilot](docs/benchmarks/oracle-spanish-pilot-blind-review.md)
-- [Casual persona pilot](docs/benchmarks/oracle-casual-persona.md)
-- [Persona language and uncertainty comparison](docs/benchmarks/oracle-persona-language.md)
-- [Oracle-Bench v1 corpus and scoring](docs/benchmarks/oracle-bench-v1.md)
-- [Minecraft factual accuracy and latency pilot](docs/benchmarks/oracle-minecraft-grounding.md)
-- [Minecraft fact-first follow-up](docs/benchmarks/oracle-minecraft-fact-first.md)
-- [Timed Minecraft reply pilot](docs/benchmarks/oracle-timed-minecraft-replies.md)
-- [Minecraft paraphrase benchmark](docs/benchmarks/oracle-minecraft-matching.md)
-- [Loopback queue and cancellation checks](docs/benchmarks/oracle-loopback-reliability.md)
-- [Automatic restart recovery](docs/benchmarks/oracle-restart-recovery.md)
-- [SmolLM3-3B screening report](docs/benchmarks/smollm3-screening.md)
-- [SmolLM3-3B blind chat review](docs/benchmarks/oracle-bench-v1-smollm3-blind-review.md)
-- [Build commands and deployment plan](docs/architecture/phase-02-deployment.md)
-- [Batch 3 service activation, verification, and rollback](docs/architecture/phase-02-systemd-approval.md)
-- [Pinned model artifacts and checksums](configs/inference/models.json)
-- [License register](licenses/README.md)
+## Highlights
 
-## Phase 03 Minecraft integration
+- **Fast CPU-only local inference:** `Qwen3.5-4B-Q4_K_M` on 4 vCPUs (Intel i7-8700) with bounded KV prefix caching (`--cache-ram 256`) achieves **0.736 s median TTFT** and **2.587 s median end-to-end reply time** (down from 6.268 s / 8.591 s uncached), even with 2-turn conversation memory.
+- **Natural server interaction:** Responds when addressed directly (`Oracle, ...`) or mentioned naturally/in third person (`porque no me respondes oracle`, `Oracle es demasiado molesta...`), backed by a RAM-only 10-minute ambient chat window and per-player memory.
+- **Grounded Vanilla 1.21.2 knowledge:** Uses an in-memory Python stdlib `sqlite3` FTS5 index over [35 curated Survival fact cards](configs/inference/minecraft-facts-1.21.json) (<1 ms lookup) plus instant deterministic paths for reviewed replies and on-demand AMP online player counts.
+- **Unspoofable game-event awareness:** Tails vanilla `logs/latest.log` read-only via a systemd bind mount (`ProtectHome=tmpfs`) to track recent joins, leaves, deaths, and advancements while rejecting `<Player>` chat spoofing and anvil-renamed weapon injections.
+- **Hardened homelab transport:** `llama-server` listens exclusively on `127.0.0.1:8080` (`--offline --no-agent --no-webui`), forwarded via a restricted `MaxSessions 0` SSH Unix socket (`0600`) to a persistent HTTP keep-alive bridge (`oracle_minecraft`).
 
-- [Local prototype, validation, and approval scope](docs/architecture/phase-03-minecraft-prototype.md)
+## Quick Local Verification
 
-## Phase 04 Minecraft context
+```bash
+# Run the full unit & integration test suite
+python3 -B -m unittest discover -s tests -v
 
-- [Local follow-ups, online count prototype, and live validation plan](docs/architecture/phase-04-minecraft-context.md)
+# Build a deterministic, smoke-tested bridge archive
+python3 -B scripts/build_bridge_pyz.py --output build/oracle-minecraft-bridge.pyz
+```
+
+## Project Documentation & Benchmark History
+
+### Architecture & Deployment
+- [Architecture & Operations Guide](docs/ARCHITECTURE.md)
+- [Phase 02 guest discovery & Batch 1 build](docs/phase-02-discovery.md)
+- [Phase 02 build commands & deployment plan](docs/architecture/phase-02-deployment.md)
+- [Phase 02 systemd activation & rollback](docs/architecture/phase-02-systemd-approval.md)
+- [Phase 03 Minecraft integration prototype](docs/architecture/phase-03-minecraft-prototype.md)
+- [Always-on Minecraft bridge deployment](docs/architecture/minecraft-bridge-deployment.md)
+- [Phase 04 Minecraft context, grounding & live pilots](docs/architecture/phase-04-minecraft-context.md)
+- [Pinned model artifacts & checksums](configs/inference/models.json) · [License register](licenses/README.md)
+
+### Benchmarks & Quality Reviews
+- [Primary model smoke-test](docs/benchmarks/qwen35-4b-loopback-smoke.md) · [Warm HTTP](docs/benchmarks/qwen35-4b-deployed-http.md) · [Standalone `llama-bench`](docs/benchmarks/qwen35-4b-llama-bench.md) · [Thread sweep](docs/benchmarks/qwen35-4b-thread-sweep.md)
+- [Qwen3.5-2B vs 4B comparison](docs/benchmarks/qwen35-2b-comparison.md) · [Blinded Spanish pilot](docs/benchmarks/oracle-spanish-pilot-blind-review.md)
+- [SmolLM3-3B screening](docs/benchmarks/smollm3-screening.md) · [SmolLM3 blind chat review](docs/benchmarks/oracle-bench-v1-smollm3-blind-review.md)
+- [Oracle-Bench v1 corpus & persona screens](docs/benchmarks/oracle-bench-v1.md) · [Casual persona](docs/benchmarks/oracle-casual-persona.md) · [Language & uncertainty](docs/benchmarks/oracle-persona-language.md)
+- [Minecraft grounding pilot](docs/benchmarks/oracle-minecraft-grounding.md) · [Fact-first follow-up](docs/benchmarks/oracle-minecraft-fact-first.md) · [Paraphrase matching](docs/benchmarks/oracle-minecraft-matching.md) · [Timed replies](docs/benchmarks/oracle-timed-minecraft-replies.md)
+- [Loopback queue & cancellation](docs/benchmarks/oracle-loopback-reliability.md) · [Automatic restart recovery](docs/benchmarks/oracle-restart-recovery.md)

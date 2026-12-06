@@ -5,10 +5,11 @@ from dataclasses import dataclass
 import random
 
 from .conversation import CLARIFICATION
-from .inference import CharacterPrompt, InferenceError
-from .player_events import PlayerEventPrompt
+from .inference import CharacterPrompt, InferenceError, PRIVATE_STATE
+from .knowledge import DEFAULT_FACTS
 from .reference import FACTS, REPLIES, UNKNOWN_REPLIES, normalize_question
-from .routing import COMPASS_QUESTION, REPAIR_FOLLOWUP, addressed_question, explicit_item_question, route_question
+from .routing import (COMPASS_QUESTION, REPAIR_FOLLOWUP, addressed_question, explicit_item_question,
+                      route_question, unverified_attestation_language)
 
 
 NOTICE_S = 3.0
@@ -20,6 +21,10 @@ MAX_PENDING = 2
 WAITING = {
     "en": "Hang on. The crystal ball is still buffering.",
     "es": "Bancá. Estoy desempolvando la bola de cristal.",
+}
+UNVERIFIED_STATE = {
+    "en": "I can't verify that from chat.",
+    "es": "No puedo confirmar eso desde el chat.",
 }
 
 
@@ -34,15 +39,16 @@ class Generation:
 class Oracle:
     def __init__(self, inference, send, report, choose=random.choice,
                  notice_s=None, deadline_s=None, delivery_margin_s=DELIVERY_MARGIN_S,
-                 session_lines=None, send_generated=None, repair_context=False):
+                 session_lines=None, send_tracked_reply=None, repair_context=False, public_chat=False):
         self.inference = inference
         self.send = send
-        self.send_generated = send_generated
+        self.send_tracked_reply = send_tracked_reply
         self.repair_context = repair_context
+        self.public_chat = public_chat
         self.report = report
         self.choose = choose
         default_notice, default_deadline = (
-            (CHARACTER_NOTICE_S, CHARACTER_DEADLINE_S) if session_lines is not None else (NOTICE_S, DEADLINE_S)
+            (CHARACTER_NOTICE_S, CHARACTER_DEADLINE_S) if public_chat or session_lines is not None else (NOTICE_S, DEADLINE_S)
         )
         self.notice_s = default_notice if notice_s is None else notice_s
         self.deadline_s = default_deadline if deadline_s is None else deadline_s
@@ -53,19 +59,53 @@ class Oracle:
         self.closed = False
 
     def submit(self, player, message, started, *, repair_item=None, repair_token=None, event_prompt=None,
-               conversation=None):
+               begin_conversation=None, question_override=None, indirect_mention=False, room_chat=(),
+               server_events=""):
         if self.closed:
             return
-        question = addressed_question(message)
+        question = question_override if question_override is not None else addressed_question(message)
         if not question:
             return
 
-        route = event_prompt if event_prompt is not None else route_question(question)
         if event_prompt is not None:
             if event_prompt.observed is None:
                 self.deliver(player, "player_event_unavailable", event_prompt.uncertainty, started)
                 return
-        elif self.session_lines is not None:
+            if (event_prompt.observed.kind != "death" or not self.public_chat
+                    or player in self.pending or len(self.pending) >= MAX_PENDING):
+                self.deliver(player, "player_event_observed", event_prompt.reply(), started)
+                return
+            conversation = begin_conversation() if begin_conversation is not None else None
+            route = CharacterPrompt(event_prompt.language, question, event_prompt.fact(), conversation=conversation)
+            task = asyncio.create_task(self.serve(player, route, started))
+            self.pending[player] = task
+            task.add_done_callback(lambda _: self.pending.pop(player))
+            return
+
+        route = route_question(question)
+        if route.kind == "reference" and (self.public_chat or self.session_lines is None):
+            # The publisher records context only after AMP acknowledges delivery.
+            conversation = begin_conversation() if begin_conversation is not None else None
+            tracked = None
+            if repair_token is not None or conversation is not None:
+                tracked = CharacterPrompt(route.language, question, repair_token=repair_token,
+                                          conversation=conversation, reviewed_topic=route.value if conversation is not None else "")
+            self.deliver(player, "reference", REPLIES[route.language][route.value], started, prompt=tracked)
+            return
+        character = self.public_chat or self.session_lines is not None
+        unverified_language = unverified_attestation_language(question) if character else None
+        if unverified_language:
+            self.deliver(player, "server_state_unverified", UNVERIFIED_STATE[unverified_language], started)
+            return
+        if not character and route.kind == "unknown":
+            self.fallback(player, route.language, "unknown", started)
+            return
+        if player in self.pending or len(self.pending) >= MAX_PENDING:
+            self.fallback(player, route.language, "busy", started)
+            return
+
+        if character:
+            conversation = begin_conversation() if begin_conversation is not None else None
             topic = route.value if route.kind == "reference" else ""
             repair_subject = None
             if not topic:
@@ -79,41 +119,44 @@ class Oracle:
                     repair_subject = repair_item or ""
                     if repair_subject:
                         topic = f"{repair_subject}_repair"
+            if conversation is not None and conversation.followup:
+                if conversation.previous is None:
+                    self.deliver(player, "conversation_clarification", CLARIFICATION[route.language], started)
+                    return
+                if not topic and repair_subject is None:
+                    topic = conversation.previous.reviewed_topic
             fact = FACTS[route.language].get(topic, "")
-            if conversation is not None and conversation.followup and conversation.previous is None:
-                self.deliver(player, "conversation_clarification", CLARIFICATION[route.language], started)
-                return
-            route = CharacterPrompt(route.language, question, fact, repair_subject, repair_token, conversation)
-        elif route.kind == "reference":
-            self.deliver(player, "reference", REPLIES[route.language][route.value], started)
-            return
-        elif route.kind == "unknown":
-            self.fallback(player, route.language, "unknown", started)
-            return
-
-        if player in self.pending or len(self.pending) >= MAX_PENDING:
-            self.fallback(player, route.language, "busy", started, event_prompt=event_prompt)
-        else:
-            task = asyncio.create_task(self.serve(player, route, started))
-            self.pending[player] = task
-            task.add_done_callback(lambda _: self.pending.pop(player))
+            if not fact and topic:
+                fact = DEFAULT_FACTS.card(topic, route.language)
+            if not fact and self.public_chat and repair_subject is None and route.kind != "joke" and not PRIVATE_STATE.search(question):
+                matched_topic, matched_fact = DEFAULT_FACTS.lookup(question, route.language)
+                if matched_fact:
+                    topic, fact = matched_topic, matched_fact
+            route = CharacterPrompt(
+                route.language, question, fact, repair_subject, repair_token, conversation,
+                reviewed_topic=topic if conversation is not None and fact else "",
+                speaker=player if (room_chat or indirect_mention) else "",
+                room_chat=room_chat,
+                server_events=server_events,
+                indirect_mention=indirect_mention,
+            )
+        task = asyncio.create_task(self.serve(player, route, started))
+        self.pending[player] = task
+        task.add_done_callback(lambda _: self.pending.pop(player))
 
     def deliver(self, player, event, text, started, *, prompt=None, **metrics):
         elapsed = asyncio.get_running_loop().time() - started
         sent = False
         if not self.closed and elapsed < self.deadline_s:
             deadline = started + self.deadline_s
-            if isinstance(prompt, CharacterPrompt) and self.send_generated is not None:
-                sent = self.send_generated(player, text, deadline, prompt)
+            if isinstance(prompt, CharacterPrompt) and self.send_tracked_reply is not None:
+                sent = self.send_tracked_reply(player, text, deadline, prompt)
             else:
                 sent = self.send(player, text, deadline)
         self.report(event=event, elapsed_s=round(elapsed, 4), sent=bool(sent), **metrics)
 
-    def fallback(self, player, language, event, started, *, event_prompt=None, **metrics):
-        if event_prompt is not None:
-            self.deliver(player, event, event_prompt.uncertainty, started, **metrics)
-        else:
-            self.situation(player, language, "fallback", event, started, **metrics)
+    def fallback(self, player, language, event, started, **metrics):
+        self.situation(player, language, "fallback", event, started, **metrics)
 
     def situation(self, player, language, kind, event, started, **metrics):
         if self.session_lines is not None:
@@ -136,7 +179,6 @@ class Oracle:
         loop = asyncio.get_running_loop()
         job = Generation(asyncio.Event())
         work_deadline = started + self.deadline_s - self.delivery_margin_s
-        event_prompt = route if isinstance(route, PlayerEventPrompt) else None
 
         async def check():
             async with self.slot:
@@ -174,7 +216,7 @@ class Oracle:
             }
 
         checking = asyncio.create_task(check())
-        notice = asyncio.create_task(waiting_notice())
+        notice = None if self.public_chat else asyncio.create_task(waiting_notice())
         try:
             await asyncio.wait({checking}, timeout=max(0, work_deadline - loop.time()))
             if not checking.done() or loop.time() >= work_deadline:
@@ -183,21 +225,20 @@ class Oracle:
             if reply:
                 self.deliver(player, "generated", reply, started, prompt=route, **metrics())
             else:
-                self.fallback(player, route.language, "model_abstained", started, event_prompt=event_prompt, **metrics())
+                self.fallback(player, route.language, "model_abstained", started, **metrics())
         except asyncio.TimeoutError:
             timings = metrics()
             if job.backend_started is None:
                 timings["queue_s"] = round(loop.time() - started, 4)
-            self.fallback(player, route.language, "timeout", started, event_prompt=event_prompt,
-                          cancelled=not checking.done(), **timings)
+            self.fallback(player, route.language, "timeout", started, cancelled=not checking.done(), **timings)
         except (InferenceError, OSError, ValueError) as error:
             code = str(error) if isinstance(error, InferenceError) else type(error).__name__
-            self.fallback(player, route.language, "backend_error", started, event_prompt=event_prompt,
-                          error=code, **metrics())
+            self.fallback(player, route.language, "backend_error", started, error=code, **metrics())
         finally:
-            notice.cancel()
             checking.cancel()
-            await asyncio.gather(checking, notice, return_exceptions=True)
+            if notice is not None:
+                notice.cancel()
+            await asyncio.gather(*(task for task in (checking, notice) if task is not None), return_exceptions=True)
             if job.backend_started is not None:
                 self.report(event="backend_finished", **metrics())
 

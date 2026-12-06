@@ -6,15 +6,13 @@ from collections import deque
 import getpass
 import json
 from pathlib import Path
-import re
-import subprocess
 import sys
 import time
 import warnings
-from urllib.parse import urlsplit
 from uuid import UUID
 
-from .amp import AmpAdapter, parse_chat_fields, parse_player_event
+from .amp import AmpAdapter
+from .amp_client import AmpClient, AmpError, POLL_S, REQUEST_S, SESSION_ID, amp_origin
 from .chat import PLAYER_NAME, tellraw
 from .engine import DEADLINE_S
 from .inference import Inference, InferenceError
@@ -22,8 +20,6 @@ from .local_socket import require_private_socket
 from .routing import addressed_question, route_question
 
 
-POLL_S = 0.5
-REQUEST_S = 2.0
 PILOT_S = 90.0
 PAIR_ADMISSION_S = 2.0
 PLAYTEST_S = 180.0
@@ -33,144 +29,6 @@ SESSION_LINE_BATCH_S = 45.0
 PROBE = "Oracle, prueba"
 PILOT_QUESTION = "Oracle, ¿dónde consigo élitras?"
 PILOT_JOKE = "Oracle, contame un chiste sobre grava"
-SESSION_ID = re.compile(r"[a-zA-Z0-9._~-]{1,256}")
-
-
-class AmpError(Exception):
-    pass
-
-
-def amp_origin(value):
-    parts = urlsplit(value)
-    if (
-        parts.scheme not in ("https", "http")
-        or not parts.hostname
-        or parts.username is not None
-        or parts.port == 0
-        or parts.path not in ("", "/")
-        or parts.query
-        or parts.fragment
-    ):
-        raise ValueError("AMP URL must be an origin with no credentials or path")
-    if parts.scheme == "http" and parts.hostname not in ("127.0.0.1", "::1"):
-        raise ValueError("AMP requires HTTPS or a local loopback connection")
-    return value.rstrip("/")
-
-
-class AmpClient:
-    def __init__(self, origin, instance_id, socket_path=None):
-        self.origin = amp_origin(origin)
-        if socket_path and urlsplit(self.origin).hostname not in ("127.0.0.1", "::1"):
-            raise ValueError("--amp-socket requires a numeric loopback AMP origin")
-        self.socket_path = socket_path
-        self.instance = f"/API/ADSModule/Servers/{UUID(str(instance_id))}" if instance_id else ""
-        self.session = None
-
-    def post(self, method, data, *, instance, expires):
-        transport = []
-        if self.socket_path:
-            try:
-                require_private_socket(self.socket_path)
-            except (OSError, ValueError) as error:
-                raise AmpError("amp_socket_unavailable") from error
-            transport = ["--unix-socket", str(self.socket_path)]
-        remaining = min(REQUEST_S, expires - time.monotonic())
-        if remaining <= 0.001:
-            raise AmpError("request_deadline")
-        url = self.origin + (self.instance if instance else "") + "/API/Core/" + method
-        headers = ["Content-Type: application/json", "Accept: application/json"]
-        if self.session:
-            headers.append("Authorization: Bearer " + self.session)
-            data = {**data, "SESSIONID": self.session}
-        # Carry the credential and JSON body on stdin, outside shell history and argv.
-        config = "".join(f"header = {json.dumps(value)}\n" for value in headers)
-        config += "data-binary = " + json.dumps(json.dumps(data)) + "\n"
-        try:
-            result = subprocess.run(
-                ["curl", "-q", "--silent", "--globoff", "--noproxy", "*", *transport, "--config", "-",
-                 "--proto", "=http,https", "--max-time", f"{remaining:.3f}",
-                 "--max-filesize", "524288", "--write-out", "\\n%{http_code}", "--url", url],
-                input=config.encode(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                timeout=remaining,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise AmpError("request_deadline") from error
-        except OSError as error:
-            raise AmpError("curl_unavailable") from error
-        if result.returncode:
-            raise AmpError("request_deadline" if result.returncode == 28 else "http_transport")
-        body, _, status = result.stdout.rpartition(b"\n")
-        if status in (b"401", b"403"):
-            raise AmpError("amp_auth_or_permission")
-        if status not in (b"200", b"204"):
-            raise AmpError("amp_http_status")
-        try:
-            reply = json.loads(body) if body.strip() else None
-        except (UnicodeError, ValueError, RecursionError) as error:
-            raise AmpError("amp_invalid_response") from error
-        if isinstance(reply, dict) and set(reply) == {"result"}:
-            reply = reply["result"]
-        if isinstance(reply, dict) and ("Title" in reply or reply.get("success") is False):
-            raise AmpError("amp_request_rejected")
-        return reply
-
-    async def call(self, method, data, *, instance=True, deadline=None):
-        # asyncio's loop deadline and time.monotonic may have different origins.
-        if deadline is None:
-            remaining = REQUEST_S
-        else:
-            remaining = deadline - asyncio.get_running_loop().time()
-        return await asyncio.to_thread(
-            self.post, method, data, instance=instance, expires=time.monotonic() + remaining,
-        )
-
-    async def login(self, username, token="", *, password=""):
-        if bool(token) == bool(password):
-            raise AmpError("exactly_one_amp_credential_required")
-        result = await self.call("Login", {
-            "username": username, "password": password, "token": token, "rememberMe": False,
-        }, instance=False)
-        if not isinstance(result, dict) or result.get("success") is not True:
-            raise AmpError("amp_login_failed")
-        session = result.get("sessionID")
-        if not isinstance(session, str) or not SESSION_ID.fullmatch(session):
-            raise AmpError("amp_invalid_session")
-        self.session = session
-
-    async def events(self, deadline=None, *, player_event_types=None):
-        result = await self.call("GetUpdates", {}, deadline=deadline)
-        if not isinstance(result, dict) or not isinstance(result.get("ConsoleEntries"), list):
-            raise AmpError("amp_console_schema")
-        for fields in result["ConsoleEntries"]:
-            event = parse_chat_fields(fields)
-            if event is None and player_event_types is not None:
-                event = parse_player_event(fields, player_event_types)
-            if event:
-                yield event
-
-    async def online_count(self, deadline):
-        result = await self.call("GetStatus", {}, deadline=deadline)
-        metrics = result.get("Metrics") if isinstance(result, dict) else None
-        active = metrics.get("Active Users") if isinstance(metrics, dict) else None
-        if not isinstance(active, dict):
-            return None
-        count, capacity = active.get("RawValue"), active.get("MaxValue")
-        if (type(count) in (int, float) and type(capacity) in (int, float)
-                and 0 < capacity < float("inf") and 0 <= count <= capacity and count == int(count)):
-            return int(count)
-        return None
-
-    async def reply(self, payload, deadline):
-        result = await self.call("SendConsoleMessage", payload, deadline=deadline)
-        if result is not None:
-            raise AmpError("amp_console_ack_schema")
-
-    async def logout(self):
-        if self.session:
-            try:
-                await self.call("Logout", {}, instance=False)
-            finally:
-                self.session = None
 
 
 async def forward_reply(client, outbox, report, *, final_count=1, player_numbers=None, limit=None,

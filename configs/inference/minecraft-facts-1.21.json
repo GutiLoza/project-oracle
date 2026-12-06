@@ -1,0 +1,247 @@
+[
+  {
+    "id": "crafting",
+    "anchors": ["crafting", "crafteo", "mesa", "workbenches"],
+    "keywords": "crafting table mesa de crafteo trabajo cuatro tablas four planks 2x2 inventario receta",
+    "es": "La mesa de crafteo se fabrica llenando las cuatro casillas del 2×2 del inventario con cuatro tablas de madera; habilita la cuadrícula de 3×3.",
+    "en": "A crafting table is crafted by filling the 2×2 inventory grid with four wooden planks, unlocking the 3×3 grid."
+  },
+  {
+    "id": "planks_sticks",
+    "anchors": ["planks", "tablas", "sticks", "palos", "tronco", "log", "logs"],
+    "keywords": "tronco log madera tablas planks palos sticks craftear cuantos",
+    "es": "Un tronco normal da 4 tablas de madera, y 2 tablas puestas una sobre otra dan 4 palos.",
+    "en": "One log crafts into 4 wooden planks, and 2 planks stacked vertically craft into 4 sticks."
+  },
+  {
+    "id": "zombie",
+    "anchors": ["zombie", "zombies", "zombi", "zombis"],
+    "keywords": "zombie zombi sueltan dropean drop loot botin carne podrida rotten flesh hierro zanahoria papa",
+    "es": "Los zombis normales sueltan carne podrida y, rara vez, un lingote de hierro, una zanahoria o una papa.",
+    "en": "Regular zombies drop rotten flesh and rarely drop an iron ingot, carrot, or potato."
+  },
+  {
+    "id": "elytra",
+    "anchors": ["elytra", "elytras", "elitra", "elitras"],
+    "keywords": "elytra elitras conseguir encontrar end ship barco ciudad del end volar cohetes fireworks",
+    "es": "Las élitras aparecen en un marco dentro de los barcos del End junto a algunas ciudades del End; para impulsarte al volar usá cohetes sin estrella de fuegos artificiales.",
+    "en": "Elytra are found in an item frame inside End ships beside some End cities; boost flight with firework rockets made without firework stars."
+  },
+  {
+    "id": "elytra_repair",
+    "anchors": ["elytra", "elytras", "elitra", "elitras", "phantom", "fantasma", "membrana", "membrane"],
+    "keywords": "reparar repair arreglar fix elytra elitras membrana de fantasma phantom membrane yunque anvil",
+    "es": "Las élitras se reparan en un yunque usando membranas de fantasma, o con el encantamiento Reparación (Mending) al juntar experiencia.",
+    "en": "Repair elytra in an anvil using phantom membranes, or with the Mending enchantment by collecting XP orbs."
+  },
+  {
+    "id": "trident_acquisition",
+    "anchors": ["trident", "tridents", "tridente", "tridentes", "drowned", "ahogado", "ahogados"],
+    "keywords": "tridente trident conseguir encontrar drop ahogado drowned",
+    "es": "Solo un ahogado que ya spawnea llevando un tridente en la mano puede soltarlo al morir.",
+    "en": "Only a drowned spawning with a trident in hand can drop a trident when killed."
+  },
+  {
+    "id": "trident_repair",
+    "anchors": ["trident", "tridents", "tridente", "tridentes"],
+    "keywords": "reparar repair arreglar fix tridente trident yunque anvil mending reparacion experiencia",
+    "es": "Combiná dos tridentes en un yunque o juntá experiencia teniendo el tridente con Reparación (Mending) equipado.",
+    "en": "Combine two tridents in an anvil or collect XP orbs while holding a trident enchanted with Mending."
+  },
+  {
+    "id": "compass",
+    "anchors": ["compass", "brujula"],
+    "keywords": "compass brujula craftear receta redstone hierro iron spawn lodestone magnetita",
+    "es": "La brújula se hace con 1 polvo de redstone en el centro y 4 lingotes de hierro arriba, abajo, izquierda y derecha; apunta al spawn del mundo o a una magnetita si la vinculás.",
+    "en": "Craft a compass with 1 redstone dust in the center and 4 iron ingots above, below, left, and right; it points to world spawn or a linked lodestone."
+  },
+  {
+    "id": "pickaxe_tiers",
+    "anchors": ["pico", "picos", "pickaxe", "pickaxes", "diamante", "diamond", "hierro", "iron", "piedra", "stone", "madera", "wooden"],
+    "keywords": "pico pickaxe nivel tier picar minar mena ore hierro iron diamante diamond piedra stone madera carbon",
+    "es": "Pico de madera saca carbón y piedra; pico de piedra saca hierro, cobre y lapislázuli; pico de hierro saca diamante, oro, redstone y esmeralda; pico de diamante saca obsidiana y escombros ancestrales.",
+    "en": "Wooden pickaxes mine stone and coal; stone mines iron, copper, and lapis; iron mines diamond, gold, redstone, and emerald; diamond mines obsidian and ancient debris."
+  },
+  {
+    "id": "furnace_smelting",
+    "anchors": ["horno", "furnace", "alto", "blast", "ahumador", "smoker", "fundir", "smelt"],
+    "keywords": "horno furnace alto horno blast furnace ahumador smoker adoquin cobblestone fundir smelt hierro comida",
+    "es": "El horno normal lleva 8 de adoquín dejando vacío el centro; el ahumador cocina comida al doble de velocidad y el alto horno funde minerales al doble de velocidad.",
+    "en": "A furnace uses 8 cobblestone around an empty center; a smoker cooks food twice as fast and a blast furnace smelts ores twice as fast."
+  },
+  {
+    "id": "bed_mechanics",
+    "anchors": ["cama", "camas", "bed", "beds", "dormir", "sleep", "spawn", "reaparicion"],
+    "keywords": "cama bed dormir sleep nether end explotar explode lana wool tablas planks spawn punto de reaparicion",
+    "es": "Una cama lleva 3 bloques de lana del mismo color sobre 3 tablas; en el Overworld fija tu punto de reaparición, pero intentar dormir en el Nether o en el End hace explotar la cama.",
+    "en": "A bed uses 3 matching wool blocks above 3 planks; it sets your respawn point in the Overworld, but trying to sleep in the Nether or End makes the bed explode."
+  },
+  {
+    "id": "nether_portal",
+    "anchors": ["portal", "nether", "obsidiana", "obsidian", "mechero", "pedernal", "flint"],
+    "keywords": "portal al nether obsidiana obsidian bloques minimo encender mechero pedernal acero flint and steel coordenadas dividir 8",
+    "es": "Un portal al Nether requiere mínimo 10 bloques de obsidiana (marco interno de 2×3 sin esquinas) encendido con mechero; 1 bloque en el Nether equivale a 8 en el Overworld.",
+    "en": "A Nether portal needs at least 10 obsidian blocks (a 2×3 inner frame with corners optional) lit with flint and steel; 1 block in the Nether equals 8 blocks in the Overworld."
+  },
+  {
+    "id": "obsidian_generation",
+    "anchors": ["obsidiana", "obsidian", "adoquin", "cobblestone"],
+    "keywords": "obsidiana obsidian agua water lava fuente source corriente pico diamante",
+    "es": "El agua que toca un bloque fuente de lava lo convierte en obsidiana (solo se extrae con pico de diamante o netherita); si toca lava en movimiento genera adoquín.",
+    "en": "Water touching a lava source block turns it into obsidian (mined only with a diamond or netherite pickaxe); touching flowing lava makes cobblestone."
+  },
+  {
+    "id": "piglins_gold",
+    "anchors": ["piglin", "piglins", "brute", "bruto", "trueque", "barter"],
+    "keywords": "piglin piglins oro gold armadura botas trueque barter perlas ender pearls",
+    "es": "Usar al menos una pieza de armadura de oro evita que los piglins comunes te ataquen en el Nether (salvo si abrís cofres o picás oro); los piglins brutos atacan igual.",
+    "en": "Wearing at least one piece of gold armor keeps regular piglins neutral in the Nether (unless you open chests or mine gold); piglin brutes attack regardless."
+  },
+  {
+    "id": "ancient_debris_netherite",
+    "anchors": ["netherite", "netherita", "escombros", "debris", "plantilla", "template", "herreria", "smithing"],
+    "keywords": "netherita netherite escombros ancestrales ancient debris altura y15 mejorar diamante plantilla herreria smithing template",
+    "es": "Los escombros ancestrales abundan cerca de Y=15 en el Nether; 4 fragmentos + 4 lingotes de oro hacen 1 lingote de netherita, y en 1.21 necesitás plantilla de herrería en mesa de herrería para mejorar diamante.",
+    "en": "Ancient debris peaks around Y=15 in the Nether; 4 scrap + 4 gold ingots craft 1 netherite ingot, and upgrading diamond gear in 1.21 requires a netherite upgrade smithing template at a smithing table."
+  },
+  {
+    "id": "diamond_mining_depth",
+    "anchors": ["diamante", "diamantes", "diamond", "diamonds", "capa", "altura", "nivel"],
+    "keywords": "diamante diamond altura capa nivel y minar encontrar deepslate pizarra profunda",
+    "es": "Desde las cuevas nuevas (1.18+ hasta 1.21), el diamante aumenta cuanto más bajás hacia el fondo del mundo: las mejores capas para minar son entre Y=-54 y Y=-59.",
+    "en": "In modern caves (1.18 through 1.21), diamond ore gets more common deeper down; mining between Y=-54 and Y=-59 gives the best rates while avoiding bedrock."
+  },
+  {
+    "id": "iron_coal_depth",
+    "anchors": ["hierro", "iron", "carbon", "coal", "cobre", "copper"],
+    "keywords": "hierro iron carbon coal cobre copper capa altura nivel encontrar montanas cuevas",
+    "es": "El hierro aparece mucho en montañas altas y alrededor de Y=16; el carbón abunda en alturas altas sin pizarra profunda, y el cobre tiene su pico cerca de Y=48 (sobre todo en dripstone caves).",
+    "en": "Iron ore peaks in high mountains and around Y=16; coal is plentiful at higher elevations above deepslate, and copper peaks around Y=48 (especially in dripstone caves)."
+  },
+  {
+    "id": "enchanting_bookshelves",
+    "anchors": ["encantar", "encantamiento", "encantamientos", "enchant", "enchanting", "libreria", "librerias", "bookshelf", "bookshelves"],
+    "keywords": "mesa de encantamientos enchanting table librerias bookshelves nivel 30 lapislazuli lapis",
+    "es": "La mesa de encantamientos necesita 15 librerías a 1 bloque de distancia (sin antorchas ni alfombras en el espacio intermedio) y lapislázuli para alcanzar encantamientos de nivel 30.",
+    "en": "An enchanting table needs 15 bookshelves placed one block away (with only air between them and the table) plus lapis lazuli to unlock level 30 enchantments."
+  },
+  {
+    "id": "mending_infinity",
+    "anchors": ["mending", "reparacion", "infinidad", "infinity", "silk", "toque", "fortuna", "fortune"],
+    "keywords": "mending reparacion infinidad infinity arco bow toque de seda silk touch fortuna fortune incompatibles aldeano",
+    "es": "Reparación (Mending) no sale en la mesa de encantamientos: se consigue con aldeanos libreros, pesca o botín; es incompatible con Infinidad en arcos, igual que Fortuna es incompatible con Toque de seda.",
+    "en": "Mending never comes from an enchanting table—find it via librarian villagers, fishing, or chest loot; Mending and Infinity are mutually exclusive on bows, as are Fortune and Silk Touch."
+  },
+  {
+    "id": "villager_trades",
+    "anchors": ["aldeano", "aldeanos", "villager", "villagers", "atril", "lectern", "librero", "librarian", "profesion"],
+    "keywords": "aldeano villager profesion trabajo atril lectern librero librarian bloquear tradeo cama",
+    "es": "Un aldeano sin intercambio previo toma profesión con una mesa de trabajo (como el atril para librero); en cuanto le comprás una vez, sus intercambios quedan fijados para siempre.",
+    "en": "An untraded villager claims a job site block (like a lectern for a librarian); once you trade with them even once, their profession and trades lock permanently."
+  },
+  {
+    "id": "zombie_villager_cure",
+    "anchors": ["curar", "cure", "aldeano", "villager", "debilidad", "weakness", "manzana", "apple"],
+    "keywords": "curar cure aldeano zombi zombie villager pocion debilidad splash weakness manzana dorada golden apple descuento",
+    "es": "Para curar un aldeano zombi, tirale una poción arrojadiza de Debilidad y dale una manzana de oro normal; tarda unos minutos en transformarse y te da descuentos.",
+    "en": "Cure a zombie villager by hitting it with a splash potion of Weakness and feeding it a regular golden apple; after a few minutes it converts and offers discounted trades."
+  },
+  {
+    "id": "shield_combat",
+    "anchors": ["escudo", "shield", "bloquear", "creeper", "esqueleto", "skeleton"],
+    "keywords": "escudo shield craftear receta hierro tablas planks bloquear flechas explosion hacha axe",
+    "es": "El escudo se fabrica con 6 tablas y 1 lingote de hierro arriba al centro; bloquea flechas y explosiones de creeper al agacharte/click derecho, aunque un golpe con hacha lo desactiva unos segundos.",
+    "en": "Craft a shield with 6 planks and 1 iron ingot at top-center; holding right-click blocks arrows and creeper blasts, while axe hits disable it briefly."
+  },
+  {
+    "id": "milk_bucket_buckets",
+    "anchors": ["leche", "milk", "balde", "cubo", "bucket", "veneno", "poison"],
+    "keywords": "balde cubo bucket agua lava leche milk veneno poison efectos pociones",
+    "es": "Un balde vacío (3 lingotes de hierro en V) recoge bloques fuente de agua o lava, y ordeña vacas o cabras; beber un balde de leche limpia todos los efectos activos, tanto malos como buenos.",
+    "en": "An empty bucket (3 iron ingots in a V) scoops water or lava source blocks and milks cows or goats; drinking a milk bucket clears every active status effect, negative and positive."
+  },
+  {
+    "id": "torches_mob_spawning",
+    "anchors": ["antorcha", "antorchas", "torch", "torches", "luz", "light", "spawnear", "monstruos"],
+    "keywords": "antorcha torch luz light nivel 0 monstruos mobs hostiles carbon palo",
+    "es": "En versiones actuales (1.18–1.21), la mayoría de los mobs hostiles del Overworld solo aparecen con nivel de luz de bloques igual a 0, así que iluminar el suelo evita que aparezcan.",
+    "en": "In modern Java versions (1.18–1.21), most Overworld hostile mobs only spawn at block light level 0, so keeping block light at 1 or higher prevents spawns."
+  },
+  {
+    "id": "shears_wool",
+    "anchors": ["tijeras", "shears", "oveja", "ovejas", "sheep", "lana", "wool", "hojas", "leaves"],
+    "keywords": "tijeras shears esquilar oveja sheep lana wool hierro hojas leaves",
+    "es": "Las tijeras (2 lingotes de hierro en diagonal) permiten esquilar ovejas para sacar de 1 a 3 bloques de lana sin matarlas y recoger hojas o enredaderas.",
+    "en": "Shears (2 iron ingots diagonally) shear sheep for 1–3 wool without killing them and harvest leaves, vines, or cobwebs intact."
+  },
+  {
+    "id": "end_portal_eyes",
+    "anchors": ["ojo", "ojos", "eye", "eyes", "ender", "blaze", "fortaleza", "stronghold"],
+    "keywords": "ojo de ender eye of ender polvo de blaze blaze powder perla pearl stronghold portal al end",
+    "es": "Un ojo de Ender combina 1 perla de Ender con 1 polvo de blaze (de varas de blaze de fortalezas del Nether); lanzalos para ubicar la stronghold y completá los 12 marcos del portal al End.",
+    "en": "Craft an eye of ender from 1 ender pearl and 1 blaze powder (from Nether fortress blaze rods); throw them to locate a stronghold and fill all 12 End portal frames."
+  },
+  {
+    "id": "shulker_ender_chest",
+    "anchors": ["shulker", "cofre", "ender", "caparazon", "shell"],
+    "keywords": "caja de shulker shulker box caparazon shell cofre de ender ender chest inventario transportar",
+    "es": "La caja de shulker (1 cofre entre 2 caparazones de shulker) conserva sus objetos al romperla; el cofre de Ender guarda tu inventario privado accesible desde cualquier otro cofre de Ender.",
+    "en": "A shulker box (1 chest between 2 shulker shells) keeps its items when broken; an ender chest stores personal items accessible from any ender chest."
+  },
+  {
+    "id": "brewing_potions",
+    "anchors": ["pocion", "pociones", "potion", "potions", "alquimia", "destilacion", "brewing", "verruga", "wart"],
+    "keywords": "soporte para pociones brewing stand polvo de blaze verruga del nether nether wart pocion rara awkward",
+    "es": "El soporte para pociones usa polvo de blaze como combustible; casi todas las pociones útiles arrancan destilando verruga del Nether en botellas de agua para hacer una poción rara.",
+    "en": "A brewing stand runs on blaze powder fuel; most functional potions start by brewing nether wart into water bottles to make awkward potions."
+  },
+  {
+    "id": "beacon_conduit",
+    "anchors": ["faro", "beacon", "canalizador", "conduit", "wither", "estrella", "piramide"],
+    "keywords": "faro beacon estrella del nether piramide bloques 164 prisa haste canalizador conduit agua",
+    "es": "El faro (estrella del Nether, vidrio y obsidiana) necesita cielo despejado y una pirámide de hierro/oro/esmeralda/diamante/netherita (hasta 4 niveles = 164 bloques para Prisa II); el canalizador da respiración y visión bajo el agua.",
+    "en": "A beacon needs clear sky access and a mineral-block pyramid (4 layers / 164 blocks unlocks level II/secondary powers like Haste II); a conduit grants underwater breathing, night vision, and haste."
+  },
+  {
+    "id": "crafter_121",
+    "anchors": ["crafter", "fabricador", "autocrafteo", "autocraft"],
+    "keywords": "crafter fabricador automatico 1.21 redstone mesa soltador dropper",
+    "es": "El fabricador (Crafter de 1.21) se arma con 5 de hierro, 1 mesa de crafteo, 1 soltador y 2 de polvo de redstone; cada pulso de redstone fabrica la receta configurada automáticamente.",
+    "en": "Added in 1.21, the Crafter uses 5 iron ingots, 1 crafting table, 1 dropper, and 2 redstone dust; each redstone pulse crafts one item from its configured grid."
+  },
+  {
+    "id": "trial_chambers_mace_121",
+    "anchors": ["mace", "maza", "breeze", "camara", "camaras", "trial", "vault", "arca"],
+    "keywords": "mace maza trial chambers camaras de desafio breeze nucleo pesado heavy core vara de breeze 1.21",
+    "es": "En las cámaras de desafío (Trial Chambers de 1.21), la maza se fabrica uniendo un núcleo pesado (de arcas ominosas) sobre una vara de breeze; su daño escala con la caída previa al golpe.",
+    "en": "In 1.21 Trial Chambers, craft the Mace from 1 heavy core (from ominous vaults) above 1 breeze rod; smash damage increases with distance fallen before impact."
+  },
+  {
+    "id": "wolf_armor_armadillo_121",
+    "anchors": ["armadillo", "armadillos", "lobo", "lobos", "wolf", "wolves", "perro", "perros", "escama"],
+    "keywords": "armadillo cepillo brush escamas scutes armadura de lobo wolf armor hueso bone domesticar",
+    "es": "Los lobos se domestican con huesos; podés cepillar armadillos (en sabanas o badlands) para conseguir escamas de armadillo y fabricar armadura de lobo con 6 escamas.",
+    "en": "Tame wolves with bones; brush armadillos (found in savannas and badlands) for armadillo scutes and craft wolf armor from 6 scutes."
+  },
+  {
+    "id": "controls_inventory_creative",
+    "anchors": ["tecla", "key", "inventario", "inventory", "creativo", "creative", "f3", "coordenadas"],
+    "keywords": "tecla abrir inventario inventory e f3 coordenadas creativo creative volar",
+    "es": "En Minecraft Java con teclado, la tecla E abre el inventario, F3 muestra las coordenadas y datos técnicos, y el modo Creativo da bloques ilimitados y permite volar con doble salto.",
+    "en": "On Java Edition keyboard controls, E opens your inventory, F3 toggles coordinates/debug info, and Creative mode grants unlimited blocks and double-jump flight."
+  },
+  {
+    "id": "iron_golem_snow_golem",
+    "anchors": ["golem", "golems"],
+    "keywords": "golem de hierro iron golem bloques calabaza tallada carved pumpkin nieve snow",
+    "es": "Un gólem de hierro se invoca poniendo 4 bloques de hierro en forma de T y una calabaza tallada arriba al final; protege aldeas y nunca recibe daño por caída.",
+    "en": "Summon an iron golem by placing 4 iron blocks in a T shape and adding a carved pumpkin on top last; it defends villages and takes zero fall damage."
+  },
+  {
+    "id": "totem_raids_121",
+    "anchors": ["totem", "inmortalidad", "undying", "raid", "invasion", "evoker", "evocador", "ominous"],
+    "keywords": "totem de la inmortalidad undying evoker evocador invasion raid botella ominosa bad omen 1.21",
+    "es": "El tótem de la inmortalidad lo sueltan los evocadores (en mansiones o invasiones) y evita morir si lo tenés en alguna de las dos manos; en 1.21 el Mal presagio viene en botella ominosa al matar capitanes.",
+    "en": "Evokers (in woodland mansions or raids) drop the Totem of Undying, saving you from death when held in either hand; in 1.21 raid captains drop ominous bottles instead of applying Bad Omen immediately."
+  }
+]

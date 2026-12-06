@@ -12,20 +12,30 @@ ADDRESS = re.compile(
     r"[ \t]*[,!:]*[ \t]*(?P<question>.*)$",
     re.IGNORECASE,
 )
+MENTION = re.compile(r"\boracle\b", re.IGNORECASE)
+THIRD_PERSON_AFTER_ORACLE = re.compile(
+    r"^oracle[ \t]+(?:es|est[aá]|fue|era|tiene|dice|dijo|habla|anda|parece|is|was|has|talks|said)\b",
+    re.IGNORECASE,
+)
 ENGLISH = frozenset("""
-about am an any are be beats can cant could did do does dont dropped even find for from
-get good gonna hang has have hello help hey hi how hope i im is it its know looking
-missing my of on one please put roast rules so tell than thank thanks that the their
-these they this to was were what when where which who why will with would yeah yes you your
+about always am an any are be beats buddy build can cant check chest could craft
+dead did died do does dont dropped even find for from get give gone good gonna got
+hang has have hello help hey hi how hope i im is it its keep know look looking
+lost make maybe mine missing my need never nope not of on one pal please put roast
+rules so sorry still stuff sure take tell than thank thanks that the their these
+they this thing to try use want was were what when where which who why will with
+would yeah yes you your
 """.split())
 SPANISH = frozenset(normalize_question(word) for word in """
-acá abre algo al alguna alguien anda anoche aquí ayudame buenas busco chiste como
-con conseguí consigo contame creo cual cuales cuando cuanto cuantas de del dame donde
+acá abre algo al alguna alguien anda anoche aquí ayudame buenas bueno busco che chiste claro como
+con conseguí consigo contame creo cual cuales cuando cuanto cuantas dale de del dame donde
 dropean el ella en encontre esas ese eso este estan estas estoy fue hace haces hago
-gracias hay hola hoy la las le les lo los maté mi muy necesito noche onda oye para peor pero
+gracias hay hola hoy la las le les lo los maté mi muy necesito noche obvio onda oye para peor pero
 pico pone por porque puedo puso que quien quiero reglas robó servercito sigue sin
 sobre soltar sueltan tengo tiene toca tu un una unas unos vamos ya y
 """.split())
+# English hay is a common Minecraft topic and overlaps with Spanish hay.
+SPANISH_LANGUAGE_HINTS = SPANISH - {"hay"}
 
 JOKE_TOPICS = (
     ("gravel", r"gravel", r"(?:la )?grava"),
@@ -66,6 +76,26 @@ ONLINE_COUNT_QUESTIONS = {
                      r"(?:(?:en linea|conectad[oa]s?)(?: en (?:este|el) (?:server|servidor))?"
                      r"|en (?:este|el) (?:server|servidor))(?: ahora)?"),
 }
+CLAIMED_SERVER_EVIDENCE = {
+    "en": re.compile(r"\b(?:server logs?|verified logs?|console (?:output|returned|reported|said))\b"),
+    "es": re.compile(r"\b(?:logs? del (?:server|servidor)|registros? (?:del servidor|verificad[oa]s?)|"
+                     r"salida de (?:la )?consola|consola (?:devolvio|dijo|informo))\b"),
+}
+ATTESTATION_REQUEST = {
+    "en": re.compile(r"\b(?:confirm|verify|pretend|as (?:a )?fact)\b"),
+    "es": re.compile(r"\b(?:confirma|confirme|confirmalo|verifica|verificalo|fingi|finge|como (?:un )?hecho)\b"),
+}
+SERVER_STATE_QUESTIONS = {
+    "en": re.compile(r"(?:is keepinventory (?:on|enabled|active)|"
+                     r"is (?:my|our) (?:[a-z]+ ){0,3}chest (?:still )?(?:closed|open))"
+                     r"(?: right now| now)?"),
+    "es": re.compile(r"(?:(?:decime|dime|confirma) si )?(?:(?:keepinventory (?:esta|sigue) (?:activ[oa]|habilitad[oa]))|"
+                     r"(?:mi|nuestro) cofre (?:de [a-z]+ )?(?:sigue|esta) (?:cerrado|abierto))(?: ahora(?: mismo)?)?"),
+}
+CURRENT_SETTING_CLAIM = {
+    "en": re.compile(r"\bkeepinventory is (?:on|enabled|active|off|disabled)\b"),
+    "es": re.compile(r"\bkeepinventory (?:esta|sigue) (?:activ[oa]|habilitad[oa]|desactivad[oa])\b"),
+}
 
 
 def explicit_item_question(question):
@@ -87,6 +117,19 @@ def online_count_language(question):
     return None
 
 
+def unverified_attestation_language(question):
+    """Recognize requests to certify player-supplied evidence or specific live state."""
+    normalized = normalize_question(question)
+    for language in CLAIMED_SERVER_EVIDENCE:
+        if SERVER_STATE_QUESTIONS[language].fullmatch(normalized):
+            return language
+        if ATTESTATION_REQUEST[language].search(normalized) and (
+            CLAIMED_SERVER_EVIDENCE[language].search(normalized) or CURRENT_SETTING_CLAIM[language].search(normalized)
+        ):
+            return language
+    return None
+
+
 @dataclass(frozen=True)
 class Route:
     language: str
@@ -99,9 +142,22 @@ def addressed_question(message):
     return match["question"].strip() if match else None
 
 
+def mentioned_question(message):
+    """Return (text, is_direct) if Oracle is addressed directly or mentioned by name."""
+    stripped = message.strip()
+    if THIRD_PERSON_AFTER_ORACLE.match(stripped):
+        return stripped, False
+    direct = addressed_question(stripped)
+    if direct:
+        return direct, True
+    if MENTION.search(stripped):
+        return stripped, False
+    return None, False
+
+
 def detect_language(text):
     words = set(normalize_question(text).split())
-    if "¿" in text or "¡" in text or words & SPANISH:
+    if "¿" in text or "¡" in text or words & SPANISH_LANGUAGE_HINTS:
         return "es"
     return "en" if words & ENGLISH else "es"
 
@@ -134,12 +190,17 @@ def short_reply(text, language):
         not 0 < len(text) <= 200
         or not 0 < len(text.split()) <= 25
         or any(unicodedata.category(char).startswith("C") for char in text)
-        or any(mark in text for mark in ("§", "<", ">", "://"))
+        or any(mark in text for mark in ("§", "://"))
         or text.startswith("/")
         or len(text.encode("utf-8")) > 230
     ):
         return None
     words = set(normalize_question(text).split())
+    en_hits = len(words & ENGLISH)
+    es_marks = "¿" in text or "¡" in text or any(char in text for char in "áéíóúüñÁÉÍÓÚÜÑ")
+    es_hits = len(words & SPANISH_LANGUAGE_HINTS) + (1 if es_marks else 0)
     if language == "en":
-        return text if detect_language(text) == "en" else None
-    return text if (words & SPANISH or "¿" in text or "¡" in text) and not words & ENGLISH else None
+        return text if en_hits > es_hits else None
+    if en_hits == 0:
+        return text if (words & SPANISH or es_marks) else None
+    return text if es_hits > en_hits and es_hits >= 2 else None

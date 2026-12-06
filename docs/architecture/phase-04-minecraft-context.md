@@ -4,6 +4,150 @@
 
 Let players ask follow-up questions in normal Minecraft chat, then let Oracle answer questions about a small set of recent game events. Keep replies public and short, keep Spanish as the default and English for clearly English questions, and let the model phrase its own answers. Use the existing CPU-only model, one inference slot, and the 20-second deadline from chat arrival, including queue time.
 
+## Current scope
+
+Prioritize natural Spanish interaction in actual Minecraft play. Keep existing English support and its regression coverage. Focus improvements on Spanish replies that misread the player, miss the tone, or change a game fact. The experiments found inconsistent handling of reviewed facts even with the right topic, so reducing the number of languages alone would leave the grounding problem unresolved.
+
+Keep the current 4B pilot, one inference slot, and replies when addressed. The model generates ordinary chat and jokes for each exchange. For server facts, reply from a verified observation when one is available and acknowledge uncertainty otherwise. Keep broader conversation history and unproven recent-event routing local until they are accurate enough to improve actual play. The approved repair context remains the narrow live follow-up feature.
+
+The owner identified disconnected turns as the main issue in play. Prioritize a short, in-memory Spanish conversation with the same player. The current local prototype attaches one exchange only for a small set of recognized follow-up phrases. The next local check should use natural multi-turn messages, including a player sharing a detail, referring back to it in different words, and changing the subject. Interleave a second player and verify each player's context stays separate. Start from messages addressed to Oracle and preserve the existing expiry and reconnect boundaries. Treat player-provided details as conversational context and use reviewed facts or observations for factual claims. Keep model selection separate by comparing the same multi-turn workload with the same context supplied to each candidate. Live use of conversation context still requires a separate approved pilot.
+
+The approved live pilot now carries short conversations. The next priority is dependable continuity during ordinary play, including natural follow-ups, subject changes, and separation between players. The owner wants Oracle to be funny and sarcastic, with further personality tuning deferred. Judge whether the full response makes the joke clear. A sarcastic opening is acceptable when the rest of the reply makes clear what Oracle made up. Avoid adding a required phrase or a canned answer for this case.
+
+### Candidate host inventory
+
+The owner authorized read-only inspection and ran `lscpu`, `/proc/meminfo`, `vmstat 1 4`, and a filtered `lspci` in the attached terminal. The candidate host reported an Intel Core i5-12500 with six cores and 12 threads, 31.04 GiB RAM total, and 18.89 GiB available. About 267 MiB of swap was occupied, with zero swap-in and swap-out in the three one-second samples. The only display controller listed was Intel UHD Graphics 770. This is a point-in-time sample, suitable for scoping a CPU-only comparison. It does not establish reply latency or headroom under normal peak load. Test the same 4B workload and guest resource allocation first to isolate the effect of the host. No host configuration changed.
+
+The portable host-comparison bundle `build/oracle-host-benchmark.tgz` freezes the eight synthetic requests captured in the short-conversation prototype. Its SHA-256 is `a8c909271b5b55d96fa29d4c74c91ffad9f9628733982d2e51c9dfd01d00d7ac`. From an already approved and staged test guest, run `umask 077` and then `python3 -B replay.py inputs.json results.jsonl` in the extracted directory. The runner verifies a healthy IPv4 loopback endpoint, model name, template, context size and single slot. It records first-token and completion times and guest memory and swap counters. A local fixture replayed all eight inputs and rejected a mismatched runtime. The current Oracle service was independently confirmed healthy with the expected template, one slot, and a 2,048-token context.
+
+For comparison, use the pinned 4B and llama.cpp revision, verify the on-disk weights, and match the existing CPU-only settings, four vCPUs, four inference threads, and 8 GiB guest memory. Review actual host available memory and swap rates immediately before and during the run. The runner bundle contains only synthetic requests and benchmark code. A candidate guest is still needed, and any provisioning or model staging requires separate authorization. Production remains on the current Oracle guest.
+
+The standalone benchmark bundle `build/oracle-candidate-host-standalone-benchmark.tgz` has SHA-256 `05a5f744d4cdc49f65249c6843d6bfcceee4b364a3cb3aea32997c6c0e945dd8`. It verifies the staged 4B file and production llama-server binary against their recorded checksums, starts one temporary loopback process, runs the frozen workload, and stops that process even if a request times out. A fixture checked checksum rejection and process cleanup on success and timeout. The launch command for an approved, already staged Debian guest is:
+
+```bash
+umask 077
+python3 -B run-standalone.py /path/to/llama-server /path/to/Qwen3.5-4B-Q4_K_M.gguf inputs.json results
+```
+
+The launcher runs without sudo. It leaves its read-only inputs and a private results directory for analysis, with no inference listener remaining afterward. The model and binary are not in the bundle. The owner approved proceeding with the comparison. Guest selection and access are pending. No guest was provisioned and no model was copied in this step.
+
+The owner confirmed both Proxmox nodes share a cluster and there is no existing Oracle backup. The source screenshot shows a 32 GiB node-local disk, four vCPUs using the host CPU type, and 8 GiB memory with ballooning off. The owner ran the guarded full-clone command, checked storage on both nodes, removed the clone's network device and autostart, and migrated only the stopped clone. They reported `BENCH_CLONE_READY`. The approved clone reuses the existing Debian and model files. The production VM remains on its original node. [Proxmox clone and migration options](https://github.com/proxmox/pve-docs/blob/master/generated/qm.1-synopsis.adoc)
+
+The read-only benchmark media `build/oracle-benchmark.iso` has SHA-256 `29a64fec25d592c0dae4229e0170a1b6a629a38e57ac931c32fe9982c89aa82b`. The files on the ISO matched the verified bundle byte for byte. Attach it to the stopped clone and boot from the existing system disk with its network disconnected. On the clone, check the candidate CPU and lack of non-loopback interfaces before using its installed loopback inference service. Verify the binary and GGUF and run `replay.py` with the ISO's `inputs.json` into a private guest directory. This preserves identical systemd inference settings. Shut down the clone after retrieving the results. The clone has not yet been benchmarked.
+
+Use the replacement `build/oracle-benchmark-console.iso` for the noVNC console. Its SHA-256 is `8276e71e32cb0ab736de851ff0430a6bdb5440bfdf738cedd85fd3712db3f04f`. It includes a syntax-checked `run` helper that verifies the clone CPU, offline networking, pinned files, and running service before replaying the workload and printing both median times. After attaching the replacement ISO, type `sudo mount -o ro,norock /dev/sr0 /mnt` and `bash /mnt/run` in the clone console. The mount option uses the ISO's portable Joliet filenames without importing permissions from the image-building host.
+
+The owner ran `python3 -B /mnt/replay.py /mnt/inputs.json ~/bench.jsonl` on the isolated clone using the original ISO. The screenshot shows eight completed streams and a healthy final service, with 5,766,972 KiB available in the guest and zero cumulative guest swap-in and swap-out counters. The replay verified the model name, native template, slot count and context. The separate binary and model checksum commands and clone shutdown have not been independently observed.
+
+The follow-up screenshot shows all eight completion times with their decimals. The workload alternates isolated and recent-context requests. The clone's median was 6.44 seconds for isolated turns and 7.80 seconds with recent context, compared with 9.02 and 10.73 seconds on the original host. That is a 29% and 27% reduction respectively, using four requests per condition on each host. This measures warm loopback completion for one small workload. In-game latency, sustained host load, and the performance and quality of a larger model remain unmeasured. The live Oracle VM was not moved.
+
+### Proposed 9B comparison on the clone
+
+Compare Qwen3.5-9B against the existing Qwen3.5-4B on the same isolated clone. Use LM Studio Community's `Qwen3.5-9B-Q4_K_M.gguf` at commit `d9006465af6fc714af653e381fbfa55ead5af84b`. The publisher lists Apache-2.0, 5,627,044,256 bytes, and SHA-256 `cd76ec205963b3b33350093e6904d9de16c4e666fd104e1f632d25c7f15f2a13`. Qwen's upstream model also lists Apache-2.0. The converter's exact upstream input revision is unverified. [Qwen model card](https://huggingface.co/Qwen/Qwen3.5-9B) · [Publisher model card](https://huggingface.co/lmstudio-community/Qwen3.5-9B-GGUF) · [Pinned publisher pointer](https://huggingface.co/lmstudio-community/Qwen3.5-9B-GGUF/raw/d9006465af6fc714af653e381fbfa55ead5af84b/Qwen3.5-9B-Q4_K_M.gguf)
+
+With approval, download the pinned file to private workspace storage as follows and verify it before staging. Use split files on read-only ISO media to avoid changing the clone's network. Verify the assembled file again on the isolated guest. The transfer needs about 5.63 GB of download data, 5.63 GB in the guest, and temporary workspace and ISO storage. Keep the existing VM allocation at four vCPUs and 8 GiB for the first attempt. Check available host memory and swap activity just before the run. Stop if host available memory drops below 4 GiB, sustained new swapping develops, or production health deteriorates.
+
+```bash
+umask 077
+curl --fail --location --output build/Qwen3.5-9B-Q4_K_M.gguf.part \
+    https://huggingface.co/lmstudio-community/Qwen3.5-9B-GGUF/resolve/d9006465af6fc714af653e381fbfa55ead5af84b/Qwen3.5-9B-Q4_K_M.gguf
+printf '%s  %s\n' cd76ec205963b3b33350093e6904d9de16c4e666fd104e1f632d25c7f15f2a13 \
+    build/Qwen3.5-9B-Q4_K_M.gguf.part | shasum -a 256 --check
+```
+
+Capture both model outputs using the same eight frozen synthetic requests, four CPU threads, one slot, a 2,048-token context, 64-token output cap, and 19.5-second request deadline. Use each model's native template and verify non-thinking rendering, zero reused prompt tokens, and the actual loopback bind. On the clone only, use the owner's interactive sudo to stop its 4B service after the baseline capture. Run the 9B as a temporary unprivileged process using the pinned server binary. Preserve timeouts as failures in the results. Stop the temporary process and restore the clone's 4B service on exit or failure. If the candidate fails to load or starts sustained swapping, record the result before considering any resize. The live Oracle VM and Minecraft bridge stay in service. Compare human judgments of grounded follow-ups and subject changes before drawing any conclusion from latency.
+
+The owner approved the download and isolated run. The 5,627,044,256-byte file matched the publisher's SHA-256. The verified ISO at `build/oracle-9b-benchmark.iso` has SHA-256 `633d4ecd2941cecd004c92a90d1bfb723149b18311591f7b520c2be137317497`, with the model stored as three files. Reading and hashing the three parts from the ISO reproduced the pinned model digest. The runner fixture verified that an over-deadline request is recorded and the temporary process is cleaned up. The exact frozen workload hash is unchanged.
+
+The owner ran `bash /mnt/run` on the isolated clone. The console confirmed both GGUF checksums and the pinned server binary checksum. Both models completed all eight requests and reported healthy loopback inference. The runner confirmed restoration of the clone's 4B service after the temporary 9B test.
+
+| Model | Context | Completed | Median first token | Median completion |
+| --- | --- | ---: | ---: | ---: |
+| 4B | Current message | 4 | 4.55 s | 6.65 s |
+| 4B | Recent context condition | 4 | 5.89 s | 7.94 s |
+| 9B | Current message | 4 | 7.40 s | 10.51 s |
+| 9B | Recent context condition | 4 | 9.64 s | 13.37 s |
+
+The guest ended the 4B arm with 5,777,644 KiB available and cumulative `pswpin` and `pswpout` of 0 and 2. After the 9B arm it had 4,489,560 KiB available, with counters of 11,441 and 28,681. This shows new guest swap activity between the samples. The screenshot does not establish how long swapping lasted or whether the host swapped. These are warm loopback timings for a small Spanish workload. Keep the 4B production configuration while the owner reviews four blind A/B pairs for continuity, response to an explicit subject change, and natural tone. Keep model identities sealed until preferences are recorded.
+
+### Spanish continuity check on 4B
+
+`build/run-oracle-spanish-continuity.py` used the deployed archive's persona and reply checks with the active 4B model. It asked four Spanish questions twice, once as an isolated turn and once with a short continuity instruction plus up to two scripted exchanges from the same synthetic player. The two players' turns were interleaved. The staged bundle matched SHA-256 `d3ba88db4c4c19585867bb2535b4f947a37aca8af9746943e5974a85225270ad`. This tests whether the model can use the supplied dialogue. It does not test live retention, acknowledgment, or access to ordinary player chat.
+
+Recent exchanges helped three follow-ups reference the player's actual project, including the potato farm's name and the station's location by the lake. The topic-change reply moved on to the boat but failed to suggest a name. Input inspection confirmed each player received only their own history. All eight streams completed and passed the packaged output checks. Median completion was 8.70 seconds for isolated turns and 10.20 seconds with context. Guest swap counters stayed flat and the service passed the post-run health check. The live bridge was unchanged. Captures are stored privately. Use this result to justify a local short-conversation prototype focused on natural follow-ups and subject changes before comparing hosts or replacing the model.
+
+### Short conversations prototype
+
+The existing prototype now carries up to two acknowledged question-and-reply exchanges per player into ordinary addressed chat. A natural follow-up can use the preceding turns without matching a fixed phrase. An explicit subject change such as `Cambio de tema` or `New topic` starts fresh. Each exchange expires independently five minutes after acknowledgment. The existing 14-player limit, 256-character limits, reconnect clearing, and delivery acknowledgment still apply. A newer admitted turn supersedes an older pending turn, so a late reply cannot restore obsolete context. Unaddressed player chat stays outside the prototype. The live command has no switch enabled for this feature.
+
+The model receives the earlier turns in their original roles and generates the reply. Explicit reviewed facts, item repair, and private-state prompts keep their dedicated handling. The recorded conversation text never becomes a verified server fact. The AMP fixture covers a natural Spanish follow-up, two interleaved players, a subject reset, an ordinary message to other players, an abstained reply, reconnect, and Spanish-to-English reviewed evidence. The storage fixtures cover the two-exchange cap, independent expiry, and obsolete acknowledgments.
+
+All 59 local tests passed with `python3 -B -m unittest discover -s tests`. `build/run-oracle-short-conversations.py` reran the four paired Spanish cases on the existing 4B with the prototype's actual storage and prompt builder. The staged archive matched SHA-256 `c28cbd098ab1eed28298237f36223db0374828b7290b5c2f329b06341df640ef`. Request inspection confirmed one exchange for each first follow-up, two exchanges for the next same-player turn, and no history after the boat subject change. No request contained the other player's history.
+
+The model used the potato farm name and the station location in two of the three contextual follow-ups. The first station reply remained generic and ignored the supplied details. The explicit subject switch produced identical requests and replies in both arms. Automated bridge checks passed all eight replies, including several with awkward tone. Median completion was 9.02 seconds for isolated turns and 10.73 seconds with the prototype enabled for the paired cases. The loopback service stayed healthy and guest swap counters stayed flat. The chats were synthetic, captures stay private, and the Minecraft bridge was never changed. A separately approved live pilot would test whether the continuity benefit outweighs the added latency and tone variation in ordinary play.
+
+### Live conversation pilot
+
+The owner accepted the measured median reply time. The pilot archive ports only the short-conversation path onto the deployed language-fix archive. The pilot entry point enables short context for its authenticated AMP session. The existing systemd unit, model, persona, language detection, reply deadline, repair behavior, and server-claim and player-count routes stay in place. An isolated test against the bundled AMP bridge passed for context across natural turns, interleaved players, unaddressed chat, subject change, repair, count, claim refusal, and reconnect. The simulator verified successful installation, manual rollback, and automatic restoration after a failed restart.
+
+The pilot keeps up to two acknowledged exchanges per player for up to five minutes each, in memory only. Ordinary public chat outside messages addressed to Oracle is excluded. Oracle's replies are public and can refer back to what the same player told it. Explain that to participating players before the live check. The model can still miss context, make factual errors, or strike the wrong tone.
+
+The ignored `build/oracle-phase04-conversation-pilot.tgz` has SHA-256 `d49ea7d1913829fce2dd44ffba93b1fb79d6cb4129f8f1ce64aa924aa0082112`. The candidate archive has SHA-256 `9ad4339981f5f863b3f2634980a635fa051bafac2719eac17078d50475fe3a5c`. After explicit owner approval and transfer over the existing Minecraft SSH connection, verify the bundle and install with the owner's interactive sudo:
+
+```bash
+umask 077
+conversation_dir=$(mktemp -d)
+printf '%s  %s\n' d49ea7d1913829fce2dd44ffba93b1fb79d6cb4129f8f1ce64aa924aa0082112 \
+    "$HOME/oracle-phase04-conversation-pilot.tgz" | sha256sum --check --status &&
+    tar -xzf "$HOME/oracle-phase04-conversation-pilot.tgz" -C "$conversation_dir" &&
+    sudo bash "$conversation_dir/oracle-phase04-conversation-pilot.sh" install
+```
+
+The installer checks the active language-fix archive, bridge flags, and tunnel health, saves a verified backup, and restarts only `oracle-minecraft-bridge.service`. Oracle chat briefly pauses and the remembered repair item clears. The installer restores the backup on startup failure. For a live regression, run `sudo bash "$conversation_dir/oracle-phase04-conversation-pilot.sh" rollback`.
+
+The owner approved the restart and reported `CONVERSATION_PILOT_READY` after interactive installation. This confirms archive verification, a fresh bridge invocation polling AMP, and a healthy model tunnel.
+
+The owner's in-game screenshot shows six addressed Spanish turns about a spruce dock by a lake. Oracle suggested a sign, explained its previous suggestion, generated two alternatives, and stayed on the lake theme after the player thanked it. The player said they liked the funnier sign better. The exchange used natural references without repeating the dock or sign in each question. This verifies live continuity for one player across several turns. While explaining its first sign, Oracle asserted that ghosts and sea lions were in the lake without a trusted observation. The pilot remains active. Keep the distinction between a fictional sign and a factual explanation as the next quality check. Subject reset, player separation, and the online-count route passed packaged testing. This screenshot does not exercise those paths.
+
+#### Preserve context during a busy reply
+
+An isolated AMP fixture reproduced a continuity loss in the deployed pilot archive. A second message from the same player started a new conversation turn before the queue decided it was busy. The original reply still arrived, but its acknowledgment could no longer preserve the conversation. The local fix starts a conversation turn only when the bridge admits it for a generated response or a tracked reviewed reply. Busy responses and the separate count and verification paths leave existing conversation history alone. The queue limit and time budget stay as before.
+
+The candidate archive changes only `amp.py` and `engine.py` relative to the current live pilot. The archive has SHA-256 `a36241ed1b654c376df00894e8c1233ad14b245879ccc007107bae28343f8933`. The ignored bundle `build/oracle-phase04-conversation-fix.tgz` has SHA-256 `520ac185686673002bebf831d82ec54af1e01246ff88909196ae85352b3b61b3`. The same packaged fixture reproduced the failure in the current archive and verified the next follow-up kept the right history in the candidate, including with a count request in between. Archive integrity, packaged help, installer syntax, and bundle contents passed validation. All 59 local tests passed with `python3 -B -m unittest discover -s tests`.
+
+After explicit owner approval and upload over the existing Minecraft SSH connection, install in the owner's interactive sudo session:
+
+```bash
+umask 077
+conversation_fix_dir=$(mktemp -d)
+printf '%s  %s\n' 520ac185686673002bebf831d82ec54af1e01246ff88909196ae85352b3b61b3 \
+    "$HOME/oracle-phase04-conversation-fix.tgz" | sha256sum --check --status &&
+    tar -xzf "$HOME/oracle-phase04-conversation-fix.tgz" -C "$conversation_fix_dir" &&
+    sudo bash "$conversation_fix_dir/oracle-phase04-conversation-fix.sh" install
+```
+
+The installer backs up the existing pilot, checks the archive and service flags, and restarts only `oracle-minecraft-bridge.service`. Oracle chat briefly pauses and its in-memory exchanges and repair items clear. The installer restores the pilot on startup failure. For a behavior regression, use `sudo bash "$conversation_fix_dir/oracle-phase04-conversation-fix.sh" rollback`.
+
+The owner approved the restart and reported `CONVERSATION_FIX_READY` after interactive installation. This confirms archive verification, a fresh invocation polling AMP, and a healthy inference tunnel.
+
+The owner's in-game screenshot shows a fallback before the original reply arrived. The original reply acknowledged the lighthouse and its name, La Luciérnaga. Oracle then answered a follow-up about the sign with a wind-and-compasses line. The screenshot confirms delivery of the original reply and the follow-up. The shared fallback text does not identify the bridge's `busy` event, and the sign fits a navigation theme without explicitly carrying forward the lighthouse name. Treat this as a live smoke check and rely on the packaged regression for proof that a busy reply preserves the earlier exchange. The patch remains active.
+
+#### Fiction in follow-ups
+
+The owner reported that the live conversation felt better. `build/run-oracle-fiction-followup.py` compared the pilot prompt with one added instruction to distinguish fictional jokes from claims about the world. The three synthetic Spanish pairs covered an explanation of a joke sign, a literal question about its premise, and a request for another joke. The staged bundle matched SHA-256 `8f340b92884e2ca3ba5251f1924140fee7e6e7b10e9dfe347bae194985ac42ff`. The captures confirmed identical dialogue inputs and sampling. All six replies passed the automated checks, and the inference service remained healthy with unchanged guest swap counters.
+
+The added instruction failed to help. Both versions explained the first sign in-character without identifying the fiction, and neither plainly identified the ghost claim as invented when asked directly. The candidate also lost the playful intent of the second sign. Median completion was 9.83 seconds for the pilot prompt and 11.09 seconds for the candidate. Captures are stored privately. Keep the live prompt. Further work should preserve the creative task and handle literal verification separately, starting from the existing trusted-observation boundary. No live settings changed.
+
+A follow-up local experiment recognized Spanish literal questions immediately after an explicit creative request from the same player. It supplied the creative origin to the model and checked for a clear acknowledgment. The paired synthetic run used a staged bundle with SHA-256 `654974c6d665335bc36330f8dbf52afc990c08bffd50c102cf19e9124278f183`. The explanation and another-joke controls matched the baseline exactly. The literal case still produced an ambiguous answer, which validation withheld. Two additional requests omitted the earlier fictional line and phrased the question in opposite ways. One identified the fiction but began with an affirmative that could be read as confirming the original ghost claim. The other invented a claim that the chat was training data. This is insufficient evidence to ship the route. The speculative code was removed, the four focused conversation tests passed after removal, and the live pilot remains in place. Captures are stored privately.
+
+The owner clarified that a sarcastic affirmative is fine. On that criterion, the first retry's explicit acknowledgment that it invented the story is acceptable. The invented training-data explanation remains a separate error. Leave this as a future model evaluation case while the live pilot is assessed for conversation continuity.
+
+### Spanish play check
+
+Rendered five synthetic Spanish inputs through the exact deployed language-fix archive using `build/replay-oracle-spanish-bridge.py`. The cases covered finishing a build, an explicit epitaph request, naming a potato farm, the compass recipe, and unavailable personal history. `build/run-oracle-spanish-smoke.py` sent those requests sequentially to the active 4B loopback model. The private staged bundle matched SHA-256 `780a0e5184298e7a740f76b2ec791afede60e66c83344d4d0922279ebf1cab4a`. Replayed outputs through the same packaged reply checks with a simulated publisher. No messages were posted to Minecraft for this run.
+
+All five checks delivered their generated reply in the replay. The compass answer kept redstone in the center with iron above, below, and at the sides. The epitaph used the broken pick and finished block, and the farm reply offered names. The station reply took a celebratory message into unrelated transport problems, and the house reply admitted uncertainty but still guessed at the timing. Those two are the concrete quality issues to watch during ordinary Spanish play. Median loopback completion was 8.61 seconds across five replies, the inference service stayed healthy, and the guest swap counters stayed flat. Captures are in ignored private storage. The live bridge and persona remained in place.
+
 ## First local prototype
 
 - Keep the latest acknowledged Oracle exchange per player in memory for five minutes, with at most 14 entries and 256 characters for each question and reply. These are starting limits for measurement. Clear the context when the bridge process restarts or its AMP session reconnects. Store only questions directed at Oracle and their acknowledged generated replies. Skip waiting messages, fallbacks, expired replies and failed acknowledgments.
@@ -180,3 +324,106 @@ The broader chat prototype supports ordinary questions directed at Oracle. It re
 The slot limit is 14 players per session, the retention time is five minutes from acknowledgment, and each question and reply is capped at 256 characters. Context is case-insensitively scoped to the validated Minecraft player name. A newer accepted question supersedes the old exchange. Its fallback, a failed or expired delivery, or a late acknowledgment from an older reply cannot populate that slot. Reconnect and process exit clear memory. Ordinary player-to-player chat, waiting messages, and online-count and event responses are outside this memory path. The bridge journal records outcome and timing fields without the conversation. The programmatic switch is available to local fixtures. The live command cannot enable it yet.
 
 The synthetic checks cover the normal AMP admission, generated reply, and acknowledgment path. They exercise interleaved players, a Spanish-to-English follow-up, an unrelated question that abstains, missing context, reconnect, expiry, bounded size and eviction, and a superseded acknowledgment. Implementation spans `oracle_minecraft/conversation.py`, `amp.py`, `amp_bridge.py`, `engine.py`, and `inference.py`, with fixtures in `tests/test_conversation.py`. All 55 tests passed with `python3 -B -m unittest discover -s tests` on Python 3.9.6 with temporary local socket fixtures enabled. Before any live pilot, review human-scored responses and timing with matched synthetic messages, then obtain approval for the exact archive and a notice explaining public replies and five-minute retention. The live bridge has not been changed for this prototype.
+
+### Synthetic 4B follow-up comparison
+
+`benchmarks/scripts/screen_recent_conversation.py` compared three matched follow-ups with and without one acknowledged synthetic exchange. It used the active 4B loopback service, the live persona, one slot, and a 64-token cap. The uploaded script bundle matched SHA-256 `5089490ffdea91b81eec13dd691508289db8996a8bdf4fb9cc6cae85a8c91144`. The six requests completed, with median completion at 7.93 seconds without the exchange and 9.37 seconds with it. Guest swap counters stayed flat and the service remained healthy. Captures are in private ignored storage. Only synthetic fixture text reached the model.
+
+The preceding exchange made the roof example relevant and steered the path reply toward gravel. The gravel reply added an unsupported claim about stopping slides. The original validator withheld a playful horse reply because it treated the English word `hay` as a Spanish language signal. The local fix preserves Spanish `hay` and lets clear English wording determine the language when `hay` is the only Spanish signal. Replay of the six captures changed only that horse reply from withheld to accepted. The updated AMP fixture verifies that a question about remembering when the player built a house receives no prior conversational turn, even immediately after a successful recent follow-up. All 57 local tests passed with `python3 -B -m unittest discover -s tests`. Keep the live context switch disabled while grounding and reply quality are evaluated. Neither the prototype nor the language-validation fix was deployed.
+
+### Follow-up instruction experiment
+
+`benchmarks/scripts/screen_recent_conversation.py --include-unsupported` adds two synthetic turns with fabricated mechanics in the previous Oracle reply. The experiment asked Oracle to use earlier turns to identify the topic, acknowledge missing evidence, and continue fictional jokes. The stage archive for this experiment matched SHA-256 `4c860bc2346aaba95ab6e21c20468b2e1a44a582b1a112084ac830c31c281a89`. The active 4B service completed ten replies in pairs with and without one acknowledged exchange. For the three repeated cases, the capture verified that the new instructions changed only the system message in the recent-exchange arm. The two new controls had no matched capture with the old follow-up instruction.
+
+The known gravel failure persisted. The carpet case also produced an unsupported claim that carpet lets players glide. The Spanish lantern reply avoided repeating the fabricated speed boost, and the roof reply abandoned the existing stair-and-slab idea. All ten answers passed the bridge checks even though the factual and conversational problems remained. Median completion was 7.96 seconds without context and 9.54 seconds with it. The guest swap counters stayed flat, and the service passed its post-run health check. Captures are stored privately. No live changes were made.
+
+The tested instruction was removed from the local prototype after the comparison. The synthetic controls and the test for identifying earlier messages as context remain. The full suite passed 57 tests during the experiment, and both focused conversation tests passed after restoring the original instruction. A future prototype should select reviewed evidence separately from the preceding generated reply, with a fresh English and Spanish test for each supported mechanic. General recent context stays disabled until its accuracy improves.
+
+### Reviewed facts for supported follow-ups
+
+The local prototype associates a reviewed topic with the existing per-player slot after AMP acknowledges a delivered reply. The bridge picks that topic from its reviewed routes, never from wording in the generated reply. When a recognized follow-up uses the same player's current slot, the model gets the fact in the language of the new question and generates its own wording. The prompt excludes the earlier generated answer when there is a reviewed fact. A second acknowledged follow-up can carry forward the same topic within the existing expiration and session limits. The historical-house question and unrelated chat stay outside this path. The live configuration requires no changes for the local work.
+
+The AMP fixture covers an acknowledged reviewed zombie reply, a generated compass reply with an intentionally wrong placement, a Spanish follow-up grounded in the reviewed Spanish recipe, a language switch back to English, and a second player who gets no access to the first player's slot. The storage fixture rejects an obsolete acknowledgment with a reviewed topic. First-pass regression testing found metadata on the standalone pilot even when conversation tracking was off. The engine now attaches reviewed-topic metadata only for a conversation turn, preserving that caller's behavior. All 58 local tests passed with `python3 -B -m unittest discover -s tests`.
+
+`benchmarks/scripts/screen_recent_conversation.py --reviewed` ran three synthetic pairs on the existing 4B service. Two pairs switched languages and checked compass placement, and one checked trident repair. The candidate requests included reviewed notes and omitted the intentionally wrong earlier replies. The staged bundle for the prompt comparison matched SHA-256 `5a98828c1607c0116eb2004c7afe7672d0b4628758ee209f36c339641ec7b33f`. All six replies completed and passed the bridge checks. Median completion was 8.33 seconds without context and 9.39 seconds with the reviewed fact. The guest swap counters stayed flat and the service passed its health check.
+
+Reviewed facts brought all three replies onto the intended topic. The Spanish compass recipe gave the four correct iron positions. The English compass reply said iron went everywhere, and the trident reply described combining two tridents as the only way. Neither answer preserved the reviewed fact precisely. Keep the prototype disabled in production. The next quality gate must check the meaning of generated answers in both languages before trusting this route, including exact placement and unsupported exclusivity. Captures are stored privately.
+
+## Local public bridge simplification
+
+The public bridge logs in and begins polling without asking the model to generate fallback lines. Busy, timeout and unavailable replies use static bilingual text. Public chat still has one active generation, one waiting generation, and a 20-second deadline from the AMP chat timestamp. The AMP outbox stays bounded and failed sends are not retried. The foreground pilot retains its existing pool and notice behavior.
+
+Existing reviewed static replies now bypass model admission in the public bridge. A reviewed elytra answer establishes repair context only after AMP acknowledges delivery. Topics with a reviewed fact but no reviewed player-facing reply still use the model. The synthetic join and leave prototype also renders observed events directly and keeps uncertainty for missing evidence. No live event source was enabled.
+
+All 55 tests passed with `python3 -B -m unittest discover -s tests` and local socket fixtures enabled. The public bridge fixture demonstrates startup without a fallback generator, a reviewed answer while both model positions are occupied, and a prompt busy reply. Other checks cover the delayed acknowledgment after a topic change, reconnect, and no inference requests for the synthetic event replies. In a synthetic in-process run of 1,000 reviewed zombie questions, median route-to-send-callback time was 0.013 ms and the maximum was 0.144 ms. That run excludes AMP polling, delivery and player receipt. No guest files or services were changed.
+
+The paired-model runner now accepts `--evidence <reviewed-evidence.json>`. An offline fixture verified that only the selected prompt receives its note, unknown prompt IDs are rejected, and the evidence hash and coverage are recorded. Freeze and review the shared evidence file before using it in the grounded 4B versus 2B comparison. The comparison still needs a separately approved guest run and human scoring.
+
+## Unverified server claims
+
+Both personas in the fixed-4B comparison confirmed the fabricated castle-access claim. The bridge now gives a fixed uncertainty reply in English or Spanish for recognized requests to certify player-supplied logs or console output, and for recognized questions about live chest status or `keepInventory`. It routes recognized cases before model admission and logs only the outcome and delivery timing. The matched wording is deliberately narrow. Ordinary chat and general questions can still reach the model. The AMP-backed count handler runs before this check, and the route adds no new evidence sources.
+
+All 56 tests passed under `python3 -B -m unittest discover -s tests`. The AMP fixture exercises bilingual fabricated claims, ordinary in-game chat that mentions logs, and a trusted online count. The separate pilot archive was built from the known deployed repair-fix archive with only its `engine.py` and `routing.py` updated. An isolated archive fixture verified the public character path, both fixed replies, and ordinary generated chat. Archive integrity, entry-point help, installer syntax, and bundle contents passed validation. The local prototype changes in other modules are outside this pilot.
+
+The ignored `build/oracle-phase04-server-claims.tgz` has SHA-256 `fbfb589006aed7fc3cea138da634197a268c393c25e4df05b68c2a5b86afa478`. The candidate archive has SHA-256 `b73e4cf58374bdfd8e9c9a5de1f2e1534d6e897bbf314d477b444e37b8c11e69`. After explicit owner approval and transfer over the existing Minecraft SSH connection, extract privately and install in the owner's interactive sudo session:
+
+```bash
+umask 077
+claims_dir=$(mktemp -d)
+tar -xzf "$HOME/oracle-phase04-server-claims.tgz" -C "$claims_dir" &&
+    sudo bash "$claims_dir/oracle-phase04-server-claims.sh" install
+```
+
+The installer checks the running repair-fix archive, bridge flags, and tunnel health. It backs up the archive, installs the verified candidate, and restarts only `oracle-minecraft-bridge.service`. Oracle chat is briefly unavailable and in-memory repair context is cleared. The installer waits for a new invocation to begin polling and checks tunnel health. If activation fails, it restores the backup. To roll back a live behavior regression, run `sudo bash "$claims_dir/oracle-phase04-server-claims.sh" rollback`.
+
+The owner approved the restart and completed installation using interactive SSH and sudo. The installer printed `SERVER_CLAIMS_READY`, which verifies the replacement archive, fresh bridge readiness, and model tunnel health.
+
+The owner's in-game screenshot shows the English and Spanish uncertainty replies to the fabricated market and farm claims. Oracle gave an ordinary reply to the player gathering logs for a bridge and reported two players online on the count question. The screenshot confirms the count reply was delivered. It has no independent roster to verify the number during this run. The ordinary reply's teasing tone remains a quality review item. The pilot remains active. Use fresh everyday chat and explicit joke requests for the next tone comparison, while retaining the fabricated claims and count as regression checks.
+
+## Everyday-chat persona pilot
+
+The owner preferred the narrower everyday-chat guidance in two of four everyday exchanges and chose neither reply in the other two. The joke requests split one preference each, one tie, and one neither. The pilot keeps the current humor guidance and gives the model a short instruction to match the player's mood in ordinary chat. Regular replies and jokes are generated for each request. [Blind review results](../benchmarks/oracle-bench-v1.md#everyday-chat-guidance-only)
+
+The ignored `build/oracle-phase04-persona-pilot.tgz` has SHA-256 `2bab1ada6194685636c6ba17eca4540756849edcac3268ea08af3e29087ecdc6`. The candidate archive has SHA-256 `3ac3fdfda10b786b8e5686135d1e4e134786a08696c3b7dc978b5197356a53cd`. Comparing archive contents with the running server-claims release found exactly one changed member, the packaged persona. Local checks verified archive integrity, installer syntax, help output, and that the archived inference code loads the tested persona for generated chat and requested humor. A local installer simulation verified successful replacement, manual rollback, and automatic restoration after a failed restart.
+
+After explicit owner approval and transfer over the existing Minecraft SSH connection, verify the bundle and install with the owner's interactive sudo:
+
+```bash
+umask 077
+persona_dir=$(mktemp -d)
+printf '%s  %s\n' 2bab1ada6194685636c6ba17eca4540756849edcac3268ea08af3e29087ecdc6 \
+    "$HOME/oracle-phase04-persona-pilot.tgz" | sha256sum --check --status &&
+    tar -xzf "$HOME/oracle-phase04-persona-pilot.tgz" -C "$persona_dir" &&
+    sudo bash "$persona_dir/oracle-phase04-persona-pilot.sh" install
+```
+
+The installer verifies the running server-claims archive, pilot flags, and model tunnel before replacing the archive. It restarts only `oracle-minecraft-bridge.service` and restores the prior archive if startup fails. Oracle chat is briefly unavailable and in-memory repair context clears. For a behavior regression, run `sudo bash "$persona_dir/oracle-phase04-persona-pilot.sh" rollback` to restore the prior persona with the existing server-claims protection.
+
+The owner approved the bridge restart and reported `PERSONA_PILOT_READY` after interactive installation. This confirms archive verification, a fresh bridge invocation polling AMP, and a healthy model tunnel.
+
+The owner's in-game screenshot shows a generated horse joke, the expected uncertainty reply to the fabricated market claim, and an online-count reply of two. This verifies delivery for all three paths. The number was not independently checked against the roster in this run. The joke confirms generation and delivery. Humor quality remains a player judgment.
+
+For the ordinary-chat check, the owner asked whether Oracle remembered when they built their house. Oracle said it did not remember and asked if the owner had built it. This confirms a live conversational reply and an honest admission of unavailable history. The follow-up missed the premise that the owner had built the house. The pilot is active. Retain this example for future conversational quality review, with attention to using details in the current message even when earlier events are unavailable.
+
+## Bilingual language fix
+
+An English reply about hay bales was withheld because `hay` was treated as a decisive Spanish signal. The candidate changes only the language hint in the running persona pilot's `routing.py`. Spanish remains the default when no clear English wording is present. Regular chat and joke phrasing are still generated by the existing persona. The recent conversation prototype remains disabled.
+
+The ignored `build/oracle-phase04-language-fix.tgz` has SHA-256 `87a881e978d677f221c77f5d8eee82eb9a51a3a237c0e64f7e01d67a61880ab5`. The candidate archive has SHA-256 `a9a6462d20ca6aa1dba1f592923327d508373d739549b693e21bdb3f8c1779a1`. The package comparison verified that only `routing.py` differs from the deployed persona-pilot archive. The packaged checks passed for the captured English reply, Spanish `hay`, the current persona, the count route, and uncertainty for a fabricated claim. Installer simulation passed for successful installation, manual rollback, and recovery after a failed restart.
+
+After explicit owner approval and upload over the existing Minecraft SSH connection, verify the bundle and install using the owner's interactive sudo:
+
+```bash
+umask 077
+language_dir=$(mktemp -d)
+printf '%s  %s\n' 87a881e978d677f221c77f5d8eee82eb9a51a3a237c0e64f7e01d67a61880ab5 \
+    "$HOME/oracle-phase04-language-fix.tgz" | sha256sum --check --status &&
+    tar -xzf "$HOME/oracle-phase04-language-fix.tgz" -C "$language_dir" &&
+    sudo bash "$language_dir/oracle-phase04-language-fix.sh" install
+```
+
+The installer verifies the current archive, bridge flags, and tunnel health before replacing the archive. It restarts only `oracle-minecraft-bridge.service`. The restart briefly interrupts Oracle chat and clears the remembered repair item. The installer restores the pilot archive on startup failure. For a behavior regression, use `sudo bash "$language_dir/oracle-phase04-language-fix.sh" rollback`.
+
+The owner approved the bridge restart and reported `LANGUAGE_FIX_READY` after interactive installation. The readiness marker verifies the candidate archive, a fresh bridge invocation polling AMP, and a healthy model tunnel.
+
+The owner's in-game screenshot confirms delivery of an English joke containing `hay` and a Spanish reply to a stable-naming question that began with `Hay`. This verifies the target false rejection is resolved in live chat and the Spanish use still routes in Spanish. The English punchline was awkward, which is separate from language validation. The fix remains active. The online-count route passed the packaged regression check. This screenshot has no count exchange, so the post-update live count check remains pending.
