@@ -15,7 +15,7 @@ from .routing import short_reply
 
 MODEL = "Qwen3.5-4B-Q4_K_M.gguf"
 DEPLOYED_MODEL_ID = "/var/lib/oracle/models/" + MODEL
-PERSONA = Path(__file__).resolve().parents[1] / "configs/inference/oracle-persona-casual-mood-v1.txt"
+PERSONA = Path(__file__).resolve().parents[1] / "configs/inference/oracle-persona-casual-mood-v2.txt"
 SPANISH_JOKE_TOPICS = {
     "gravel": "la grava",
     "creepers": "los creepers",

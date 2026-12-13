@@ -157,6 +157,17 @@ On December 6, 2026, a 12-case synthetic screen (`build/oracle-cali-screen.tgz`,
 
 In the blind `baseline` vs `cali4` review (stored privately in `.private/cali-screen/`), the owner selected `baseline` on `CALI-04` and `neither` on the remaining reviewed pairs, stopping early because both arms—and especially the slang-prompted variant—felt unnatural. Inspection after unblinding showed that listing regional slang words in the 4B system prompt caused the model to spam expressions (`¡Qué chimba!`) out of context (including on lava deaths and insults) and corrupted a verified cobblestone count (7 instead of 8). Both Cali drafts were discarded and the live `oracle-persona-casual-mood-v1.txt` persona was kept unchanged. Regional-accent tuning via prompting is paused on 4B; authentic regional voice would require a larger model or a future LoRA fine-tune.
 
+### Non-hostile uncertainty persona screen
+
+On December 13, 2026, a 10-case synthetic screen (`build/oracle-nonhostile-screen.tgz`, SHA-256 `beb675b8f378745bfb023c7d066bf71bfd31531b2af22150914f19495c1b74c0`) compared `oracle-persona-casual-mood-v1.txt` (`baseline`, 1,007 chars) against [oracle-persona-casual-mood-v2.txt](../../configs/inference/oracle-persona-casual-mood-v2.txt) (`nonhostile`, 1,046 chars) on the active 4B service under `--bridge-prompts` (`cache_prompt=False`). The candidate removes `"sarcástico"` and the `"¿Pepito? Sí claro…"` snark template, explicitly directing any dry humor on unobservable questions toward the game or Oracle's chat-only blind spot rather than mocking the player. Cases covered five unobservable server/player prompts (`OB-UK-01`, `OB-UK-02`, `OB-UK-04`, `OB-UK-07`, `OB-UK-08`), two everyday-chat prompts (`OB-CA-05`, `OB-CA-14`), two requested-humor prompts (`OB-HU-02`, `OB-HU-09`), and one grounded mechanic prompt (`OB-MC-18`).
+
+All 20 streams completed with zero errors and zero token-cap hits. Automated bridge acceptance was 9/10 for `baseline` (`OB-UK-08` withheld for missing an explicit uncertainty phrase) and 10/10 for `nonhostile`. Uncached median TTFT / completion was 9.23 s / 11.52 s for `baseline` and 9.58 s / 12.06 s for `nonhostile`. Guest `MemAvailable` stayed between 5,385,748 and 5,496,600 KiB across all checkpoints, swap counters stayed flat (`pswpin=59`, `pswpout=961`), and `oracle-inference.service` remained active with no configuration changes.
+
+In the blind pairwise review (stored privately in `.private/nonhostile-screen/`), the owner preferred `oracle-persona-casual-mood-v2` (`nonhostile`) **6 to 2** over `baseline`, with 2 `neither` judgments (`OB-CA-14`, `OB-HU-02`):
+- `v2` won `OB-MC-18` (grounded milk/poison), `OB-CA-05` (everyday fishing chat, where `v1` mocked the player), `OB-HU-09` (cow/zombie headline), and three of five unknown-state prompts (`OB-UK-01`, `OB-UK-04`, `OB-UK-08`).
+- `v1` won `OB-UK-02` (sign on door) and `OB-UK-07` (pet status).
+- **Factual caveats:** On `OB-UK-07`, both arms fabricated unverified pet status without stating uncertainty (`v1` asserted the pet died; `v2` asserted it was still on the server). On `OB-UK-01`, `v2` answered empathetically without explicitly stating it lacked the death count, whereas `v1` stated uncertainty. Promoting `v2` into the live bridge awaits explicit owner approval.
+
 ## Human scoring
 
 | Dimension | Weight | Applicability |

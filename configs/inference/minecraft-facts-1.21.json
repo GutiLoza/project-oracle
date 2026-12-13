@@ -101,15 +101,15 @@
     "id": "ancient_debris_netherite",
     "anchors": ["netherite", "netherita", "escombros", "debris", "plantilla", "template", "herreria", "smithing"],
     "keywords": "netherita netherite escombros ancestrales ancient debris altura y15 mejorar diamante plantilla herreria smithing template",
-    "es": "Los escombros ancestrales abundan cerca de Y=15 en el Nether; 4 fragmentos + 4 lingotes de oro hacen 1 lingote de netherita, y en 1.21 necesitás plantilla de herrería en mesa de herrería para mejorar diamante.",
-    "en": "Ancient debris peaks around Y=15 in the Nether; 4 scrap + 4 gold ingots craft 1 netherite ingot, and upgrading diamond gear in 1.21 requires a netherite upgrade smithing template at a smithing table."
+    "es": "Los escombros ancestrales abundan cerca de Y=15 en el Nether; 4 fragmentos + 4 lingotes de oro hacen 1 lingote de netherita, y necesitás una plantilla de herrería en la mesa de herrería para mejorar diamante.",
+    "en": "Ancient debris peaks around Y=15 in the Nether; 4 scrap + 4 gold ingots craft 1 netherite ingot, and upgrading diamond gear requires a netherite upgrade smithing template at a smithing table."
   },
   {
     "id": "diamond_mining_depth",
     "anchors": ["diamante", "diamantes", "diamond", "diamonds", "capa", "altura", "nivel"],
     "keywords": "diamante diamond altura capa nivel y minar encontrar deepslate pizarra profunda",
-    "es": "Desde las cuevas nuevas (1.18+ hasta 1.21), el diamante aumenta cuanto más bajás hacia el fondo del mundo: las mejores capas para minar son entre Y=-54 y Y=-59.",
-    "en": "In modern caves (1.18 through 1.21), diamond ore gets more common deeper down; mining between Y=-54 and Y=-59 gives the best rates while avoiding bedrock."
+    "es": "En la generación moderna de cuevas, el diamante aumenta cuanto más bajás hacia el fondo del mundo: las mejores capas para minar son entre Y=-54 y Y=-59.",
+    "en": "In modern cave generation, diamond ore gets more common deeper down; mining between Y=-54 and Y=-59 gives the best rates while avoiding bedrock."
   },
   {
     "id": "iron_coal_depth",
@@ -164,8 +164,8 @@
     "id": "torches_mob_spawning",
     "anchors": ["antorcha", "antorchas", "torch", "torches", "luz", "light", "spawnear", "monstruos"],
     "keywords": "antorcha torch luz light nivel 0 monstruos mobs hostiles carbon palo",
-    "es": "En versiones actuales (1.18–1.21), la mayoría de los mobs hostiles del Overworld solo aparecen con nivel de luz de bloques igual a 0, así que iluminar el suelo evita que aparezcan.",
-    "en": "In modern Java versions (1.18–1.21), most Overworld hostile mobs only spawn at block light level 0, so keeping block light at 1 or higher prevents spawns."
+    "es": "En Minecraft Java actual, la mayoría de los mobs hostiles del Overworld solo aparecen con nivel de luz de bloques igual a 0, así que iluminar el suelo evita que aparezcan.",
+    "en": "In modern Java Edition, most Overworld hostile mobs only spawn at block light level 0, so keeping block light at 1 or higher prevents spawns."
   },
   {
     "id": "shears_wool",
@@ -213,8 +213,8 @@
     "id": "trial_chambers_mace_121",
     "anchors": ["mace", "maza", "breeze", "camara", "camaras", "trial", "vault", "arca"],
     "keywords": "mace maza trial chambers camaras de desafio breeze nucleo pesado heavy core vara de breeze 1.21",
-    "es": "En las cámaras de desafío (Trial Chambers de 1.21), la maza se fabrica uniendo un núcleo pesado (de arcas ominosas) sobre una vara de breeze; su daño escala con la caída previa al golpe.",
-    "en": "In 1.21 Trial Chambers, craft the Mace from 1 heavy core (from ominous vaults) above 1 breeze rod; smash damage increases with distance fallen before impact."
+    "es": "En las cámaras de desafío (Trial Chambers), la maza se fabrica uniendo un núcleo pesado (de arcas ominosas) sobre una vara de breeze; su daño escala con la caída previa al golpe.",
+    "en": "In Trial Chambers, craft the Mace from 1 heavy core (from ominous vaults) above 1 breeze rod; smash damage increases with distance fallen before impact."
   },
   {
     "id": "wolf_armor_armadillo_121",
@@ -241,7 +241,7 @@
     "id": "totem_raids_121",
     "anchors": ["totem", "inmortalidad", "undying", "raid", "invasion", "evoker", "evocador", "ominous"],
     "keywords": "totem de la inmortalidad undying evoker evocador invasion raid botella ominosa bad omen 1.21",
-    "es": "El tótem de la inmortalidad lo sueltan los evocadores (en mansiones o invasiones) y evita morir si lo tenés en alguna de las dos manos; en 1.21 el Mal presagio viene en botella ominosa al matar capitanes.",
-    "en": "Evokers (in woodland mansions or raids) drop the Totem of Undying, saving you from death when held in either hand; in 1.21 raid captains drop ominous bottles instead of applying Bad Omen immediately."
+    "es": "El tótem de la inmortalidad lo sueltan los evocadores (en mansiones o invasiones) y evita morir si lo tenés en alguna de las dos manos; los capitanes de invasión sueltan botellas ominosas en lugar de aplicar Mal presagio al instante.",
+    "en": "Evokers (in woodland mansions or raids) drop the Totem of Undying, saving you from death when held in either hand; raid captains drop ominous bottles instead of applying Bad Omen immediately."
   }
 ]

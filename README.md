@@ -1,6 +1,6 @@
 # Project Oracle
 
-Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Minecraft Java Edition server (up to 14 players; currently running version 26.3, with fact cards written for Vanilla 1.21.2). It runs locally on CPU-only hardware (`llama.cpp` + `Qwen3.5-4B-Q4_K_M`) with zero paid APIs, zero client mods, and zero third-party Python dependencies.
+Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Minecraft Java Edition server (up to 14 players; targeting Paper 26.3, with Survival fact cards audited for 26.3 and staged plugin lore). It runs locally on CPU-only hardware (`llama.cpp` + `Qwen3.5-4B-Q4_K_M`) with zero paid APIs, zero client mods, and zero third-party Python dependencies.
 
 - **[Architecture & Operations Guide](docs/ARCHITECTURE.md)** — system topology, security boundaries, KV prefix-cache benchmarks, active configs, and build/test commands.
 
@@ -8,7 +8,7 @@ Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Mine
 
 - **Fast CPU-only local inference:** `Qwen3.5-4B-Q4_K_M` on 4 vCPUs (Intel i7-8700) with bounded KV prefix caching (`--cache-ram 256`) achieves **0.736 s median TTFT** and **2.587 s median end-to-end reply time** (down from 6.268 s / 8.591 s uncached), even with 2-turn conversation memory.
 - **Natural server interaction:** Responds when addressed directly (`Oracle, ...`) or mentioned naturally/in third person (`porque no me respondes oracle`, `Oracle es demasiado molesta...`), backed by a RAM-only 10-minute ambient chat window and per-player memory.
-- **Grounded Vanilla 1.21.2 knowledge:** Uses an in-memory Python stdlib `sqlite3` FTS5 index over [35 curated Survival fact cards](configs/inference/minecraft-facts-1.21.json) (<1 ms lookup) plus instant deterministic paths for reviewed replies and on-demand AMP online player counts.
+- **Grounded Java 26.3 & plugin knowledge:** Uses an in-memory Python stdlib `sqlite3` FTS5 index over [35 curated Survival fact cards](configs/inference/minecraft-facts-1.21.json) and staged [Paper 26.3 plugin lore](configs/inference/server-lore-paper-26.3.json) (<1 ms lookup), plus instant deterministic paths for reviewed replies and on-demand AMP online player counts.
 - **Unspoofable game-event awareness:** Tails vanilla `logs/latest.log` read-only via a systemd bind mount (`ProtectHome=tmpfs`) to track recent joins, leaves, deaths, and advancements while rejecting `<Player>` chat spoofing and anvil-renamed weapon injections.
 - **Hardened homelab transport:** `llama-server` listens exclusively on `127.0.0.1:8080` (`--offline --no-agent --no-webui`), forwarded via a restricted `MaxSessions 0` SSH Unix socket (`0600`) to a persistent HTTP keep-alive bridge (`oracle_minecraft`).
 

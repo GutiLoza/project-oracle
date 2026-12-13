@@ -1,0 +1,58 @@
+[
+  {
+    "id": "server_version_paper",
+    "anchors": ["version", "paper", "servidor", "server", "plugins", "mods"],
+    "keywords": "version 26.3 paper java vanilla plugins mods cliente instalar",
+    "es": "El servidor corre Paper 26.3 (Minecraft Java) con plugins del lado del servidor; podés entrar con cliente vanilla sin mods, aunque Plasmo Voice es opcional para chat de voz.",
+    "en": "The server runs Paper 26.3 (Minecraft Java) with server-side plugins; you can join with a vanilla client and no mods, though Plasmo Voice is optional for voice chat."
+  },
+  {
+    "id": "plugin_player_corpses",
+    "anchors": ["cadaver", "cadaveres", "corpse", "corpses", "morir", "muerte", "items", "cosas"],
+    "keywords": "morir muerte perder items cosas inventario cadaver corpse recuperar drop",
+    "es": "Con el plugin Player Corpses, al morir queda un cadáver en el lugar donde caíste guardando tus objetos para que puedas volver a recuperarlos.",
+    "en": "With the Player Corpses plugin, dying leaves a corpse where you fell holding your items so you can return and recover them."
+  },
+  {
+    "id": "plugin_plasmo_voice",
+    "anchors": ["voz", "voice", "plasmo", "microfono", "mic", "broadcast"],
+    "keywords": "chat de voz proximidad plasmo voice pv-addon-broadcast mod hablar escuchar",
+    "es": "El servidor tiene chat de voz por proximidad con Plasmo Voice (más el addon de broadcast); para usarlo necesitás el mod de Plasmo Voice en tu cliente, pero el chat escrito funciona normal sin mods.",
+    "en": "The server supports proximity voice chat via Plasmo Voice (with the broadcast addon); you need the Plasmo Voice client mod to use voice, while text chat works normally without mods."
+  },
+  {
+    "id": "plugin_economy_auction",
+    "anchors": ["economia", "economy", "dinero", "money", "subasta", "subastas", "auction", "tienda", "comprar", "vender"],
+    "keywords": "vault economia dinero monedas subasta auction comprar vender comercio",
+    "es": "El servidor cuenta con economía (Vault) y el plugin Auction para que los jugadores puedan subastar, comprar y vender objetos entre sí.",
+    "en": "The server has a player economy (Vault) and the Auction plugin so players can auction, buy, and sell items with each other."
+  },
+  {
+    "id": "plugin_misiones",
+    "anchors": ["mision", "misiones", "quest", "quests"],
+    "keywords": "misiones quests objetivos recompensas tareas hacer",
+    "es": "El servidor incluye el plugin Misiones, con objetivos y tareas que podés completar mientras jugás para ganar recompensas.",
+    "en": "The server includes the Misiones plugin, offering quests and objectives you can complete while playing for rewards."
+  },
+  {
+    "id": "plugin_crates",
+    "anchors": ["crate", "crates", "caja", "cajas", "llave", "llaves", "key", "keys"],
+    "keywords": "excellentcrates cajas recompensas llaves keys abrir loot",
+    "es": "El servidor usa ExcellentCrates para cajas de recompensas que se abren usando llaves.",
+    "en": "The server uses ExcellentCrates for reward crates that you open with keys."
+  },
+  {
+    "id": "plugin_worldguard",
+    "anchors": ["worldguard", "protegida", "protegido", "region", "regiones", "zona", "zonas", "spawn"],
+    "keywords": "worldguard zona protegida region permisos construir romper pvp spawn",
+    "es": "Las zonas protegidas del servidor se gestionan con WorldGuard, por lo que en regiones protegidas puede estar restringido construir, romper bloques o hacer PvP.",
+    "en": "Protected areas on the server are managed with WorldGuard, so building, breaking blocks, or PvP may be restricted inside protected regions."
+  },
+  {
+    "id": "plugin_skins_restorer",
+    "anchors": ["skin", "skins", "skinsrestorer", "apariencia"],
+    "keywords": "skin skins restorer cambiar restaurar apariencia comando",
+    "es": "El servidor tiene SkinsRestorer para que los jugadores puedan cambiar o restaurar su skin dentro del servidor.",
+    "en": "The server has SkinsRestorer so players can change or restore their skin on the server."
+  }
+]

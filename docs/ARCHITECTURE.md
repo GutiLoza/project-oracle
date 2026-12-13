@@ -1,6 +1,6 @@
 # Project Oracle — Architecture & Operations Guide
 
-Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Minecraft Java Edition server (up to 14 players; currently running version 26.3, with fact cards written for Vanilla 1.21.2). It runs 100% locally on CPU-only hardware with zero paid APIs, zero client mods, and zero external Python dependencies.
+Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Minecraft Java Edition server (up to 14 players; targeting Paper 26.3, with Survival fact cards audited for 26.3 and staged plugin lore). It runs 100% locally on CPU-only hardware with zero paid APIs, zero client mods, and zero external Python dependencies.
 
 ## System Topology
 
@@ -39,7 +39,7 @@ Oracle is a self-hosted, Spanish-first bilingual AI companion for a private Mine
 
 ### 2. Grounding, Context & Conversational Design
 - **Mention-anywhere & ambient room awareness:** [routing.py](../oracle_minecraft/routing.py) detects both direct prompts (`Oracle, ...`) and natural/third-person mentions (`porque no me respondes oracle`, `Oracle es demasiado molesta no crees tomas`), with a 5-second cooldown on indirect mentions. [conversation.py](../oracle_minecraft/conversation.py) maintains a RAM-only 8-line room buffer (10-minute TTL) plus per-player exchange history so Oracle stays silent until mentioned and then jumps in with context.
-- **Zero-dependency Vanilla 1.21.2 FTS5 grounding + optional server lore:** [knowledge.py](../oracle_minecraft/knowledge.py) indexes [minecraft-facts-1.21.json](../configs/inference/minecraft-facts-1.21.json) and an optional owner-maintained `--server-lore` JSON file (see [server-lore.example.json](../configs/inference/server-lore.example.json)) in-memory using Python stdlib `sqlite3` FTS5 (<1 ms lookup). Curated server lore takes priority over vanilla defaults while forged-log attestation checks remain enforced.
+- **Zero-dependency Survival 26.3 FTS5 grounding + optional server lore:** [knowledge.py](../oracle_minecraft/knowledge.py) indexes [minecraft-facts-1.21.json](../configs/inference/minecraft-facts-1.21.json) and an optional owner-maintained `--server-lore` JSON file (see [server-lore.example.json](../configs/inference/server-lore.example.json) and staged [server-lore-paper-26.3.json](../configs/inference/server-lore-paper-26.3.json)) in-memory using Python stdlib `sqlite3` FTS5 (<1 ms lookup). Curated server lore takes priority over vanilla defaults while forged-log attestation checks remain enforced.
 - **Read-only known-player roster:** [roster.py](../oracle_minecraft/roster.py) optionally loads Minecraft `whitelist.json` / `usercache.json` via `--roster-file` (`O_NOFOLLOW`, auto-reloaded on file change) so roster list queries answer deterministically and "do you know `<player>`?" questions are grounded against real server players.
 - **Deterministic fast paths:** Reviewed static answers (`crafting`, `zombie`, `elytra`), on-demand AMP `GetStatus` online counts, and recent join/leave lookups bypass the LLM completely (<50 ms) without consuming the single inference slot.
 - **Calibrated personality:** [oracle-persona-casual-mood-v1.txt](../configs/inference/oracle-persona-casual-mood-v1.txt) (`temperature: 0.6`) uses feminine Spanish self-reference, respects premises in the player's message, and admits uncertainty (or uses obvious dry sarcasm) instead of pretending to know unlisted players or server events.
@@ -60,19 +60,20 @@ Reproduce anytime with [benchmark_prefix_cache.py](../benchmarks/scripts/benchma
 
 ## Known Limits (Dec 2026)
 
-- **Server version:** the live server runs Minecraft 26.3 with plugins still undecided. The 35 fact cards target Vanilla 1.21.2 Survival and are frozen until the version and plugin set are final. Recipes, mob behavior and gamerule names may differ.
-- **Log format:** this server logs broadcasts as `System chat: <player> joined the game`. [server_log.py](../oracle_minecraft/server_log.py) strips that one prefix and still rejects `<Player>` chat. A version or plugin change can alter these formats without raising an error. Re-test joins after any server update.
-- **Deaths:** with `show_death_messages` set to `false` (renamed from `showDeathMessages` in 1.21.11), vanilla writes no death lines, so Oracle cannot report deaths. Joins and leaves work. Advancement lines are untested on this version.
-- **Tone:** the model sometimes turns dry sarcasm into hostility on questions it cannot answer. The persona is unchanged pending a benchmark.
+- **Server version & live plugins:** the live server runs Paper 26.3 with verified active player-facing plugins (`Auction`, `ExcellentCrates`, `Misiones`, `PlasmoVoice` + `pv-addon-broadcast`, `PlayerCorpses`, `SkinsRestorer`, `Vault`, `WorldGuard`) and ops plugins (`Chunky`, `InvSee++`, `InventoryRollbackPlus`, `MinerTrack`, `StellarProtect`, `WorldEdit`, `spark`). The 35 Survival fact cards in [minecraft-facts-1.21.json](../configs/inference/minecraft-facts-1.21.json) are audited for 26.3, and 8 matching player-facing plugin cards are prepared in [server-lore-paper-26.3.json](../configs/inference/server-lore-paper-26.3.json).
+- **Log format:** verified live on Paper 26.3 + plugins: joins (`System chat: <Player> joined the game`), leaves (`System chat: <Player> left the game`), and advancements (`System chat: <Player> has made the advancement [...]`) match [server_log.py](../oracle_minecraft/server_log.py), while bracketed admin command lines (`System chat: [Player: Set own game mode...]`) are cleanly ignored.
+- **Deaths:** with `show_death_messages` set to `false` (renamed from `showDeathMessages` in 1.21.11), vanilla writes no death lines, so Oracle cannot report deaths until enabled.
+- **Tone:** [oracle-persona-casual-mood-v2.txt](../configs/inference/oracle-persona-casual-mood-v2.txt) (`nonhostile`) beat `v1` **6–2** (10/10 bridge acceptance vs. 9/10) in a 10-case blind review targeting unprompted hostility on unobservable questions and is now the default bridge persona in [inference.py](../oracle_minecraft/inference.py).
 - **Hardware:** the i5-12500 clone comparison with the prefix cache was not run. Oracle stays on its current host until a measured performance problem appears.
 
 ## Active Production Configs vs. Historical Benchmarks
 
 - **Active production files:**
   - [models.json](../configs/inference/models.json) — pinned GGUF & `llama.cpp` revisions, SHA-256 digests, and licenses
-  - [oracle-persona-casual-mood-v1.txt](../configs/inference/oracle-persona-casual-mood-v1.txt) — active persona prompt
-  - [minecraft-facts-1.21.json](../configs/inference/minecraft-facts-1.21.json) — Vanilla 1.21.2 Survival fact catalog
-  - [server-lore.example.json](../configs/inference/server-lore.example.json) — placeholder template for a private owner-maintained `--server-lore` file
+  - [oracle-persona-casual-mood-v1.txt](../configs/inference/oracle-persona-casual-mood-v1.txt) — currently deployed persona prompt (candidate replacement: [oracle-persona-casual-mood-v2.txt](../configs/inference/oracle-persona-casual-mood-v2.txt))
+  - [minecraft-facts-1.21.json](../configs/inference/minecraft-facts-1.21.json) — Survival fact catalog audited for Java 26.3
+  - [server-lore-paper-26.3.json](../configs/inference/server-lore-paper-26.3.json) — staged Paper 26.3 player-facing plugin lore catalog (activate via `--server-lore` once plugins are installed)
+  - [server-lore.example.json](../configs/inference/server-lore.example.json) — placeholder template for custom owner-maintained `--server-lore` entries
   - [oracle-inference.service](../configs/systemd/oracle-inference.service), [oracle-model-tunnel.service](../configs/systemd/oracle-model-tunnel.service), [oracle-minecraft-bridge.service](../configs/systemd/oracle-minecraft-bridge.service) — systemd unit templates
 - **Historical benchmark personas:** `oracle-persona-casual-v2/v3/v4`, `fact-first-v1`, `direct-v1`, `warm-v1`, `premise-v1`, and `oracle-minecraft-facts-v1.txt` remain in `configs/inference/` to preserve links from the Phase 02–04 benchmark reports.
 

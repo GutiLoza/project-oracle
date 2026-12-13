@@ -107,6 +107,25 @@ class ServerLoreTests(unittest.TestCase):
         self.assertEqual(card_id, "lore:place_spawn_plaza")
         self.assertIn("Spawn Plaza", fact)
 
+    def test_loads_paper_26_3_plugin_lore_and_matches_plugin_queries(self):
+        paper_lore = Path(__file__).resolve().parents[1] / "configs/inference/server-lore-paper-26.3.json"
+        lore = load_server_lore(paper_lore)
+        self.assertEqual(len(lore), 8)
+        index = FactIndex(lore_entries=lore)
+
+        checks = (
+            ("¿qué versión es el servidor?", "es", "lore:server_version_paper"),
+            ("¿qué pasa con mis cosas si muero?", "es", "lore:plugin_player_corpses"),
+            ("¿hay chat de voz en el servidor?", "es", "lore:plugin_plasmo_voice"),
+            ("¿cómo funciona la subasta?", "es", "lore:plugin_economy_auction"),
+            ("¿hay misiones o quests?", "es", "lore:plugin_misiones"),
+            ("how do reward crates work?", "en", "lore:plugin_crates"),
+        )
+        for query, lang, expected_id in checks:
+            hit = index.lookup(query, lang)
+            self.assertIsNotNone(hit, query)
+            self.assertEqual(hit[0], expected_id, query)
+
     def test_rejects_symlink_and_formatting_codes_in_lore(self):
         with TemporaryDirectory(prefix="oracle-lore-", dir="/tmp") as temp_dir:
             real = Path(temp_dir) / "lore.json"
