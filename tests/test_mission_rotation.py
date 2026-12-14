@@ -1,0 +1,166 @@
+import datetime
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import rotate_missions as rm  # noqa: E402
+
+
+SAMPLE_EXISTING_QUESTS = """quests:
+  misiondia1:
+    name: <gold>Mision Dia 1
+    description: <blue>craftea una armadura de cuero
+    repeatable: false
+    objectives:
+      '1':
+        type: CRAFT
+        target: leather_helmet
+        amount: 1
+        world: ''
+        x: 0.0
+        y: 0.0
+        z: 0.0
+    reward:
+      xp: 0
+      money: 0
+      commands: []
+      items: []
+  escudo:
+    name: <blue>mision secundaria
+    description: <aqua>craftea un escudo
+    repeatable: false
+    objectives:
+      '1':
+        type: CRAFT
+        target: shield
+        amount: 1
+        world: ''
+        x: 0.0
+        y: 0.0
+        z: 0.0
+    reward:
+      xp: 0
+      money: 0
+      commands: []
+      items: []
+  guardia_del_castillo:
+    name: <gold>Guardia del castillo
+    description: <gray>old manual entry
+    repeatable: false
+    objectives:
+      '1':
+        type: KILL
+        target: zombie
+        amount: 5
+        world: ''
+        x: 0.0
+        y: 0.0
+        z: 0.0
+    reward:
+      xp: 0
+      money: 0
+      commands: []
+      items: []
+"""
+
+
+class MissionRotationTests(unittest.TestCase):
+    def setUp(self):
+        self.pool_path = REPO_ROOT / "configs" / "missions" / "mission-pool.json"
+        self.pool = rm.load_pool(self.pool_path)
+
+    def test_pool_has_ten_valid_unique_missions(self):
+        self.assertEqual(len(self.pool["missions"]), 10)
+        ids = [m["id"] for m in self.pool["missions"]]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_five_day_cycle_covers_all_ten_missions_without_duplicates(self):
+        seen_base_ids = []
+        start = datetime.date(2026, 12, 14)
+        for day_offset in range(5):
+            day = start + datetime.timedelta(days=day_offset)
+            selected = rm.select_active_missions(self.pool, day)
+            self.assertEqual(len(selected), 2)
+            self.assertNotEqual(selected[0]["id"], selected[1]["id"])
+            for entry in selected:
+                self.assertTrue(entry["active_id"].endswith(day.strftime("_%Y%m%d")))
+                seen_base_ids.append(entry["id"])
+        self.assertEqual(len(seen_base_ids), 10)
+        self.assertEqual(len(set(seen_base_ids)), 10)
+
+    def test_build_quests_yml_preserves_permanent_and_replaces_managed(self):
+        day1 = datetime.date(2026, 12, 14)
+        day2 = datetime.date(2026, 12, 15)
+
+        out1 = rm.build_quests_yml(
+            SAMPLE_EXISTING_QUESTS, self.pool, rm.select_active_missions(self.pool, day1)
+        )
+        self.assertIn("  misiondia1:\n", out1)
+        self.assertIn("  escudo:\n", out1)
+        self.assertNotIn("  guardia_del_castillo:\n", out1)
+        self.assertIn("  guardia_del_castillo_20261214:\n", out1)
+        self.assertIn("  caza_de_esqueletos_20261214:\n", out1)
+        self.assertIn("DataVersion: 5023", out1)
+
+        out2 = rm.build_quests_yml(
+            out1, self.pool, rm.select_active_missions(self.pool, day2)
+        )
+        self.assertIn("  misiondia1:\n", out2)
+        self.assertIn("  escudo:\n", out2)
+        self.assertNotIn("guardia_del_castillo_20261214", out2)
+        self.assertIn("  limpieza_de_aracnidos_20261215:\n", out2)
+        self.assertIn("  cuidado_con_la_polvora_20261215:\n", out2)
+
+    def test_build_companion_config_updates_only_quests_block(self):
+        companion_src = (
+            REPO_ROOT / "oracle_companion" / "src" / "main" / "resources" / "config.yml"
+        ).read_text(encoding="utf-8")
+        selected = rm.select_active_missions(self.pool, datetime.date(2026, 12, 14))
+        updated = rm.build_companion_config_yml(companion_src, selected)
+
+        self.assertIn("oracle-npc-id: 0", updated)
+        self.assertIn('prefix: "<light_purple>[Oracle]</light_purple> <white>"', updated)
+        self.assertNotIn("  guardia_del_castillo:\n", updated)
+        self.assertIn("  guardia_del_castillo_20261214:\n", updated)
+        self.assertIn("  caza_de_esqueletos_20261214:\n", updated)
+
+    def test_cli_atomic_write_and_dry_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            quests_file = tmp_path / "quests.yml"
+            companion_file = tmp_path / "config.yml"
+            quests_file.write_text(SAMPLE_EXISTING_QUESTS, encoding="utf-8")
+            companion_file.write_text(
+                (REPO_ROOT / "oracle_companion" / "src" / "main" / "resources" / "config.yml").read_text(
+                    encoding="utf-8"
+                ),
+                encoding="utf-8",
+            )
+
+            rc = rm.main([
+                "--pool", str(self.pool_path),
+                "--quests-yml", str(quests_file),
+                "--companion-config", str(companion_file),
+                "--date", "2026-12-14",
+                "--dry-run",
+            ])
+            self.assertEqual(rc, 0)
+            self.assertIn("old manual entry", quests_file.read_text(encoding="utf-8"))
+
+            rc = rm.main([
+                "--pool", str(self.pool_path),
+                "--quests-yml", str(quests_file),
+                "--companion-config", str(companion_file),
+                "--date", "2026-12-14",
+            ])
+            self.assertEqual(rc, 0)
+            self.assertIn("guardia_del_castillo_20261214:", quests_file.read_text(encoding="utf-8"))
+            self.assertIn("guardia_del_castillo_20261214:", companion_file.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

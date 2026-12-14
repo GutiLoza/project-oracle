@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "timezone": "America/New_York",
+  "active_count": 2,
+  "cycle_days": 1,
+  "epoch_date": "2026-12-14",
+  "item_data_version": 5023,
+  "preserve_quest_ids": [
+    "misiondia1",
+    "escudo"
+  ],
+  "missions": [
+    {
+      "id": "guardia_del_castillo",
+      "name": "<gold>Guardia del castillo",
+      "description": "<gray>Derrotá a cinco zombis y recibí dos lingotes de hierro y cinco de carbón. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "zombie",
+          "amount": 5
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:coal",
+          "count": 5
+        }
+      ],
+      "oracle_accepted": "Derrotá a cinco zombis para completar la misión.",
+      "oracle_completed": "Bien hecho. Ahí van tus dos lingotes de hierro y cinco de carbón."
+    },
+    {
+      "id": "caza_de_esqueletos",
+      "name": "<gold>Caza de esqueletos",
+      "description": "<gray>Derrotá a cinco esqueletos y recibí dos lingotes de hierro y doce flechas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "skeleton",
+          "amount": 5
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:arrow",
+          "count": 12
+        }
+      ],
+      "oracle_accepted": "Ojo con los arqueros. Derrotá a cinco esqueletos y el botín es tuyo.",
+      "oracle_completed": "Buena puntería. Ahí tenés tus dos lingotes de hierro y doce flechas."
+    },
+    {
+      "id": "limpieza_de_aracnidos",
+      "name": "<gold>Limpieza de arácnidos",
+      "description": "<gray>Derrotá a cinco arañas y recibí dos lingotes de hierro y seis de hilo. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "spider",
+          "amount": 5
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:string",
+          "count": 6
+        }
+      ],
+      "oracle_accepted": "Hay arañas merodeando. Derrotá a cinco y te ganás la recompensa.",
+      "oracle_completed": "Listo con las arañas. Ahí van tus dos lingotes de hierro y seis de hilo."
+    },
+    {
+      "id": "cuidado_con_la_polvora",
+      "name": "<gold>Cuidado con la pólvora",
+      "description": "<gray>Derrotá a tres creepers y recibí tres lingotes de hierro y cuatro antorchas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "creeper",
+          "amount": 3
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 3
+        },
+        {
+          "id": "minecraft:torch",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "No los dejés explotar cerca del castillo. Derrotá a tres creepers.",
+      "oracle_completed": "Todo intacto. Ahí van tus tres lingotes de hierro y cuatro antorchas."
+    },
+    {
+      "id": "turno_en_la_mina",
+      "name": "<gold>Turno en la mina",
+      "description": "<gray>Picá dieciséis menas de carbón y recibí dos lingotes de hierro y cuatro filetes cocidos. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "coal_ore",
+          "amount": 16
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:cooked_beef",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "Bajá a picar dieciséis menas de carbón. Te espera buena paga.",
+      "oracle_completed": "Buen turno de mina. Ahí tenés dos lingotes de hierro y cuatro filetes."
+    },
+    {
+      "id": "vena_de_hierro",
+      "name": "<gold>Vena de hierro",
+      "description": "<gray>Picá ocho menas de hierro y recibí dos lingotes de oro y ocho antorchas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "iron_ore",
+          "amount": 8
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:gold_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:torch",
+          "count": 8
+        }
+      ],
+      "oracle_accepted": "Buscá ocho menas de hierro bajo tierra y completás el encargo.",
+      "oracle_completed": "Excelente extracción. Ahí van tus dos lingotes de oro y ocho antorchas."
+    },
+    {
+      "id": "cosecha_de_roble",
+      "name": "<gold>Cosecha de roble",
+      "description": "<gray>Talá veinticuatro troncos de roble y recibí dos lingotes de hierro y ocho panes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "oak_log",
+          "amount": 24
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:bread",
+          "count": 8
+        }
+      ],
+      "oracle_accepted": "Necesitamos madera. Talá veinticuatro troncos de roble.",
+      "oracle_completed": "Buena cosecha. Ahí tenés dos lingotes de hierro y ocho panes."
+    },
+    {
+      "id": "piedra_para_la_muralla",
+      "name": "<gold>Piedra para la muralla",
+      "description": "<gray>Picá treinta y dos bloques de piedra y recibí dos lingotes de hierro y seis de carbón. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "stone",
+          "amount": 32
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:coal",
+          "count": 6
+        }
+      ],
+      "oracle_accepted": "La muralla pide refuerzos. Picá treinta y dos bloques de piedra.",
+      "oracle_completed": "Con eso alcanza. Ahí van tus dos lingotes de hierro y seis de carbón."
+    },
+    {
+      "id": "provisiones_del_horno",
+      "name": "<gold>Provisiones del horno",
+      "description": "<gray>Crafteá seis panes y recibí dos lingotes de hierro y cuatro filetes cocidos. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "bread",
+          "amount": 6
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:cooked_beef",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "Prepará seis panes en la mesa de crafteo y la misión es tuya.",
+      "oracle_completed": "Rico olor a pan. Ahí van tus dos lingotes de hierro y cuatro filetes."
+    },
+    {
+      "id": "antorchas_para_la_noche",
+      "name": "<gold>Antorchas para la noche",
+      "description": "<gray>Crafteá dieciséis antorchas y recibí dos lingotes de hierro y cuatro de carbón. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "torch",
+          "amount": 16
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "id": "minecraft:coal",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "Iluminemos el camino. Crafteá dieciséis antorchas.",
+      "oracle_completed": "Mucho más claro ahora. Ahí van tus dos lingotes de hierro y cuatro de carbón."
+    }
+  ]
+}
