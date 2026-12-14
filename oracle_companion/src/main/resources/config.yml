@@ -1,0 +1,30 @@
+# Citizens NPC ID for Oracle
+oracle-npc-id: 0
+
+# Max time (ms) between right-clicking Oracle and Misiones QuestMenu opening
+# so opening /misiones from elsewhere does not pause Oracle.
+click-window-ms: 1500
+
+# Turn Oracle to face the player who opened her mission menu.
+face-viewer-on-open: true
+
+# How often (ticks, 20 ticks = 1s) to check Misiones PlayerData for accept/complete transitions.
+poll-interval-ticks: 5
+
+# How often (ticks) to prune stale viewers from the pause set.
+safety-sweep-ticks: 100
+
+# MiniMessage prefix for Oracle's private mission lines.
+prefix: "<light_purple>[Oracle]</light_purple> <white>"
+
+# Fallback lines for quests without a custom entry under `quests:`.
+# Supported placeholder: {quest} (plain text quest name)
+default:
+  accepted: "Misión aceptada: {quest}. Suerte allá afuera."
+  completed: "Bien hecho con {quest}. Ya tenés tu recompensa."
+
+# Per-quest private Oracle lines (keyed by Misiones quest ID).
+quests:
+  guardia_del_castillo:
+    accepted: "Derrotá a cinco zombis para completar la misión."
+    completed: "Bien hecho. Ahí van tus dos lingotes de hierro y cinco de carbón."

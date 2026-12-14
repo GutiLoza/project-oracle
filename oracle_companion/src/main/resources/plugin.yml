@@ -1,0 +1,17 @@
+name: OracleCompanion
+version: 0.1.0
+main: dev.oracle.companion.OracleCompanionPlugin
+api-version: '26.3'
+description: Pauses Oracle NPC while players view her Misiones menu and sends private Oracle lines on mission accept and completion.
+depend:
+  - Citizens
+  - Misiones
+commands:
+  oraclecompanion:
+    description: Reload OracleCompanion configuration
+    permission: oraclecompanion.admin
+    usage: /oraclecompanion reload
+permissions:
+  oraclecompanion.admin:
+    description: Reload OracleCompanion configuration
+    default: op
