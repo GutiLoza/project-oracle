@@ -74,6 +74,31 @@ class ServerLogFormatTests(unittest.TestCase):
         self.assertIsNone(parse_vanilla_log_line(line.format("System chat: System chat: A joined the game"), 9))
         self.assertIsNone(parse_vanilla_log_line(line.format("System chat:  Miner_1 joined the game"), 9))
 
+    def test_npc_interact_hook_parses_console_help_line_and_rejects_all_spoofs(self):
+        line = "[15:19:27] [Server thread/INFO]: {}\n"
+        self.assertEqual(
+            parse_vanilla_log_line(line.format("No help for oracle_npc_interact:Miner_1"), 10),
+            PlayerEvent("npc_interact", "Miner_1", 10),
+        )
+        self.assertEqual(
+            parse_vanilla_log_line(line.format("§cNo help for oracle_npc_interact:Al_ex"), 11),
+            PlayerEvent("npc_interact", "Al_ex", 11),
+        )
+        self.assertEqual(
+            parse_vanilla_log_line(line.format("\x1b[31mNo help for oracle_npc_interact:Al_ex\x1b[0m"), 12),
+            PlayerEvent("npc_interact", "Al_ex", 12),
+        )
+        # Spoof vectors: chat, System chat broadcasts, player-issued /help command, invalid usernames.
+        for spoof in (
+            "<Trickster> No help for oracle_npc_interact:Miner_1",
+            "[Not Secure] <Trickster> No help for oracle_npc_interact:Miner_1",
+            "System chat: No help for oracle_npc_interact:Miner_1",
+            "Trickster issued server command: /bukkit:help oracle_npc_interact:Miner_1",
+            "No help for oracle_npc_interact:@a",
+            "No help for oracle_npc_interact:Miner_1 extra",
+        ):
+            self.assertIsNone(parse_vanilla_log_line(line.format(spoof), 13), spoof)
+
 
 class EventBridgeTests(unittest.IsolatedAsyncioTestCase):
     async def test_simulated_amp_events_are_scoped_to_the_question_and_session(self):
@@ -239,6 +264,101 @@ class EventBridgeTests(unittest.IsolatedAsyncioTestCase):
                     await asyncio.wait_for(replies.get(), 2),
                     "[Oracle → Asker] Miner_1 se desconectó hace poco.",
                 )
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def test_npc_interact_log_triggers_live_greeting_with_cooldown_and_language_match(self):
+        with TemporaryDirectory(prefix="oracle-npc-", dir="/tmp") as temp_dir:
+            log_path = Path(temp_dir) / "latest.log"
+            log_path.write_text("", encoding="utf-8")
+
+            incoming, replies, listening = asyncio.Queue(), asyncio.Queue(), asyncio.Queue()
+            prompts, journal = [], []
+            chat_started, release_chat, busy_click = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+            class Client(AmpClient):
+                async def login(self, username, *, password):
+                    pass
+
+                async def call(self, method, data, *, deadline=None):
+                    entries = []
+                    while not incoming.empty():
+                        entries.append(incoming.get_nowait())
+                    return {"ConsoleEntries": entries}
+
+                async def reply(self, payload, deadline):
+                    _, _, body = payload["message"].split(" ", 2)
+                    replies.put_nowait(json.loads(body)["text"])
+
+            class Backend(Inference):
+                async def generate(self, body, deadline, on_first_token):
+                    messages = json.loads(body)["messages"]
+                    prompts.append(messages)
+                    if "right-clicked you" in messages[0]["content"]:
+                        return "Careful on the castle stairs, traveler."
+                    if "tell me a castle story" in messages[-1]["content"]:
+                        chat_started.set()
+                        await release_chat.wait()
+                        return "Once upon a time, the castle had a moat."
+                    return "Qué hacés dando vueltas por el castillo, pasá sin miedo."
+
+            def emit(**record):
+                journal.append(record)
+                if record["event"] == "bridge_listening":
+                    listening.put_nowait(None)
+                if record["event"] == "npc_interact_busy":
+                    busy_click.set()
+
+            client = Client("http://127.0.0.1:8000", None)
+            task = asyncio.create_task(run_bridge(
+                client, Backend(None), "fixture", "synthetic", emit,
+                poll_s=0.005, conversation_context=True, room_chat=True, server_log_path=log_path,
+            ))
+            try:
+                await asyncio.wait_for(listening.get(), 2)
+                # Spoofed click lines + one real right-click + immediate spam-click by same player.
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:05:00] [Server thread/INFO]: <Spoofer> No help for oracle_npc_interact:Victim\n")
+                    handle.write("[12:05:00] [Server thread/INFO]: System chat: No help for oracle_npc_interact:Victim\n")
+                    handle.write("[12:05:01] [Server thread/INFO]: No help for oracle_npc_interact:CaliPlayer\n")
+                    handle.write("[12:05:01] [Server thread/INFO]: No help for oracle_npc_interact:CaliPlayer\n")
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → CaliPlayer] Qué hacés dando vueltas por el castillo, pasá sin miedo.",
+                )
+                await asyncio.sleep(0.03)
+                self.assertTrue(replies.empty())
+                self.assertEqual(len(prompts), 1)
+                self.assertIn("hacerte clic derecho", prompts[0][0]["content"])
+                self.assertTrue(any(r.get("event") == "bridge_npc_interact_cooldown" for r in journal))
+
+                # A click while the player's chat request is pending must leave cooldown untouched.
+                await incoming.put(row("Chat", "EngVisitor", "Oracle, tell me a castle story"))
+                await asyncio.wait_for(chat_started.wait(), 2)
+                click = "[12:05:03] [Server thread/INFO]: No help for oracle_npc_interact:EngVisitor\n"
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write(click)
+                await asyncio.wait_for(busy_click.wait(), 2)
+                self.assertEqual(sum(r["event"] == "bridge_npc_interact_admitted" for r in journal), 1)
+                self.assertTrue(replies.empty())
+
+                release_chat.set()
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → EngVisitor] Once upon a time, the castle had a moat.",
+                )
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write(click)
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → EngVisitor] Careful on the castle stairs, traveler.",
+                )
+                self.assertEqual(sum(r["event"] == "bridge_npc_interact_admitted" for r in journal), 2)
+                self.assertIn("Reply in English", prompts[-1][0]["content"])
+                self.assertIn("right-clicked you", prompts[-1][0]["content"])
+                self.assertNotIn("CaliPlayer", json.dumps(journal))
+                self.assertNotIn("EngVisitor", json.dumps(journal))
             finally:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)

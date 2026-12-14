@@ -346,7 +346,7 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.wait_for(listening.wait(), 2)
             self.assertEqual(calls, [])
             for question, expected in (
-                ("Oracle, how many players are online?", "There are 2 players online."),
+                ("Oracle, Quien esta en el server", "Hay 2 jugadores en línea."),
                 ("Oracle, ¿cuántos jugadores hay en línea?", "No pude confirmar cuántos jugadores hay en línea."),
                 ("Oracle, how many players are on this server?", "I couldn't confirm how many players are online."),
             ):

@@ -41,6 +41,13 @@ DEATH_LINE = re.compile(
     r"[^\r\n]{0,120})$"
 )
 CUSTOM_ITEM_SUFFIX = re.compile(r" using \[.*\]$")
+# Citizens2 console right-click hook (`bukkit:help oracle_npc_interact:<p>`). Matched strictly
+# BEFORE stripping SYSTEM_CHAT_PREFIX so neither player chat (`<Name>`) nor broadcast messages
+# (`System chat: ...`) nor player `/help` (`Name issued server command: ...`) can spoof a click.
+NPC_INTERACT_LINE = re.compile(
+    r"^(?:\x1b\[[0-9;]*m|§[0-9A-FK-ORa-fk-or])*No help for oracle_npc_interact:"
+    r"(?P<player>[A-Za-z0-9_]{1,16})(?:\x1b\[[0-9;]*m)?$"
+)
 # Newer server builds log broadcast messages (joins, leaves, deaths, advancements) with this
 # fixed prefix. Player chat keeps its "<Name>" prefix, so it can never reach the exact-line patterns.
 SYSTEM_CHAT_PREFIX = "System chat: "
@@ -53,6 +60,9 @@ def parse_vanilla_log_line(line, epoch_ms):
     if not match:
         return None
     body = match["body"]
+    interacted = NPC_INTERACT_LINE.fullmatch(body)
+    if interacted:
+        return PlayerEvent("npc_interact", interacted["player"], epoch_ms)
     if body.startswith(SYSTEM_CHAT_PREFIX):
         body = body[len(SYSTEM_CHAT_PREFIX):]
     if not body or body[0] in "<[*/ ":

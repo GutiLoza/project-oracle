@@ -54,5 +54,12 @@
     "keywords": "skin skins restorer cambiar restaurar apariencia comando",
     "es": "El servidor tiene SkinsRestorer para que los jugadores puedan cambiar o restaurar su skin dentro del servidor.",
     "en": "The server has SkinsRestorer so players can change or restore their skin on the server."
+  },
+  {
+    "id": "oracle_castle_character",
+    "anchors": ["castillo", "castle", "npc", "personaje", "cuerpo", "payasa", "clown", "citizens"],
+    "keywords": "oracle npc personaje cuerpo castillo castle spawn paseando caminando clic derecho misiones menu payasa gotica goth clown",
+    "es": "Oracle tiene su propio personaje físico en el castillo del spawn (con maquillaje de payasita y ropa gótica, usando Citizens2); camina por el castillo y podés acercarte a hacerle clic derecho para abrir el menú de misiones.",
+    "en": "Oracle has her own physical NPC character in the spawn castle (wearing cute clown makeup and goth clothes via Citizens2); she strolls around the castle and you can walk up and right-click her to open the missions menu."
   }
 ]

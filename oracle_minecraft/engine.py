@@ -9,7 +9,7 @@ from .inference import CharacterPrompt, InferenceError, PRIVATE_STATE
 from .knowledge import DEFAULT_FACTS
 from .reference import FACTS, REPLIES, UNKNOWN_REPLIES, normalize_question
 from .routing import (COMPASS_QUESTION, REPAIR_FOLLOWUP, addressed_question, explicit_item_question,
-                      route_question, unverified_attestation_language)
+                      online_count_language, route_question, unverified_attestation_language)
 
 
 NOTICE_S = 3.0
@@ -62,13 +62,33 @@ class Oracle:
         self.closed = False
 
     def submit(self, player, message, started, *, repair_item=None, repair_token=None, event_prompt=None,
-               begin_conversation=None, question_override=None, indirect_mention=False, room_chat=(),
-               server_events=""):
+               begin_conversation=None, question_override=None, language_override=None, indirect_mention=False,
+               room_chat=(), server_events="", npc_interact=False):
+        """Handle a request, returning an admission decision for NPC interactions."""
         if self.closed:
-            return
+            return False if npc_interact else None
         question = question_override if question_override is not None else addressed_question(message)
         if not question:
-            return
+            return False if npc_interact else None
+
+        if npc_interact:
+            lang = language_override if language_override in ("es", "en") else "es"
+            if player in self.pending or len(self.pending) >= MAX_PENDING:
+                elapsed = asyncio.get_running_loop().time() - started
+                self.report(event="npc_interact_busy", elapsed_s=round(elapsed, 4), sent=False)
+                return False
+            conversation = begin_conversation() if begin_conversation is not None else None
+            route = CharacterPrompt(
+                lang, question, conversation=conversation,
+                speaker=player if room_chat else "",
+                room_chat=room_chat,
+                server_events=server_events,
+                npc_interact=True,
+            )
+            task = asyncio.create_task(self.serve(player, route, started))
+            self.pending[player] = task
+            task.add_done_callback(lambda _: self.pending.pop(player))
+            return True
 
         if event_prompt is not None:
             if event_prompt.observed is None:
@@ -83,6 +103,10 @@ class Oracle:
             task = asyncio.create_task(self.serve(player, route, started))
             self.pending[player] = task
             task.add_done_callback(lambda _: self.pending.pop(player))
+            return
+
+        if self.public_chat and (language := online_count_language(question)):
+            self.deliver(player, "online_status_unavailable", UNVERIFIED_STATE[language], started)
             return
 
         if self.player_roster is not None and self.public_chat:

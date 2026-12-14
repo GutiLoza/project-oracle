@@ -71,10 +71,13 @@ COMPASS_QUESTION = re.compile(
 ONLINE_COUNT_QUESTIONS = {
     "en": re.compile(r"how many (?:players|people) (?:are there |are )?"
                      r"(?:(?:online|connected)(?: on (?:this|the) server)?|on (?:this|the) server)"
+                     r"(?: right now| now)?|who(?: is| s) (?:online|connected|on (?:this |the )?server)"
                      r"(?: right now| now)?"),
     "es": re.compile(r"cuant(?:os jugadores |as personas |a gente |os |as )(?:hay |estan )?"
                      r"(?:(?:en linea|conectad[oa]s?)(?: en (?:este|el) (?:server|servidor))?"
-                     r"|en (?:este|el) (?:server|servidor))(?: ahora)?"),
+                     r"|en (?:este|el) (?:server|servidor))(?: ahora)?"
+                     r"|quien(?:es)? estan? (?:en linea|conectad[oa]s?|en (?:este |el )?(?:server|servidor))"
+                     r"(?: ahora(?: mismo)?)?"),
 }
 CLAIMED_SERVER_EVIDENCE = {
     "en": re.compile(r"\b(?:server logs?|verified logs?|console (?:output|returned|reported|said))\b"),

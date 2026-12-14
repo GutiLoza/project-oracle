@@ -183,6 +183,49 @@ class AmpAdapter:
         )
         return True
 
+    def submit_npc_interact(self, player, epoch_ms, *, language="es", room_chat=()):
+        if self.oracle.closed or not isinstance(player, str) or not PLAYER_NAME.fullmatch(player):
+            return False
+        received = asyncio.get_running_loop().time()
+        now_ms = self.wall_clock() * 1000
+        age = (now_ms - epoch_ms) / 1000
+        if epoch_ms < self.started_ms or not 0 <= age < self.oracle.deadline_s:
+            self.report(event="amp_timestamp_rejected")
+            return False
+        lang = "en" if language == "en" else "es"
+        greeting = "Hey Oracle!" if lang == "en" else "¡Hola Oracle!"
+        self.recent = {key: end for key, end in self.recent.items() if end > received}
+        fields = json.dumps(["npc_interact", player.casefold(), epoch_ms])
+        fingerprint = hashlib.blake2s(fields.encode()).digest()
+        if fingerprint in self.recent:
+            self.report(event="amp_duplicate")
+            return False
+        if len(self.recent) >= MAX_RECENT_EVENTS:
+            self.report(event="amp_replay_buffer_full")
+            return False
+        started = received - age
+        deadline = started + self.oracle.deadline_s
+        server_events = (
+            self.recent_events.recent_summary(int(now_ms), lang)
+            if self.recent_events is not None else ""
+        )
+        begin_conversation = (
+            partial(self.recent_conversations.begin, player, greeting, received, deadline)
+            if self.recent_conversations is not None else None
+        )
+        admitted = self.oracle.submit(
+            player, greeting, started,
+            begin_conversation=begin_conversation,
+            question_override=greeting,
+            language_override=lang,
+            room_chat=room_chat,
+            server_events=server_events,
+            npc_interact=True,
+        )
+        if admitted:
+            self.recent[fingerprint] = deadline
+        return admitted
+
     async def close(self):
         await self.oracle.close()
         self.recent.clear()

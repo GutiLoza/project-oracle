@@ -30,6 +30,7 @@ REPAIR_CONTEXT_TTL_S = 300
 ONLINE_COUNT_TTL_S = 5
 ONLINE_COUNT_QUERY_S = 1
 INDIRECT_COOLDOWN_S = 5.0
+NPC_INTERACT_COOLDOWN_S = 8.0
 MAX_PLAYERS = 14
 
 
@@ -117,6 +118,7 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
     )
     outbox = asyncio.Queue(maxsize=OUTBOX_LIMIT)
     repair_items = {}
+    npc_interacted_at = {}
     last_indirect_at = -INDIRECT_COOLDOWN_S
 
     def send(player, text, deadline, prompt=None, *, count_language=None):
@@ -178,7 +180,38 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
                 try:
                     log_now_ms = int(time.time() * 1000)
                     for log_event in log_tailer.poll(log_now_ms):
-                        recent_events.record(log_event, log_now_ms)
+                        if log_event.kind == "npc_interact":
+                            now = loop.time()
+                            player_key = log_event.player.casefold()
+                            last_click = npc_interacted_at.get(player_key)
+                            if last_click is not None and now - last_click < NPC_INTERACT_COOLDOWN_S:
+                                emit(event="bridge_npc_interact_cooldown")
+                                continue
+                            if outbox.qsize() >= OUTBOX_LIMIT - 2 * MAX_PENDING:
+                                emit(event="bridge_request_not_admitted")
+                                continue
+                            room_snapshot = room_buffer.snapshot(now) if room_buffer is not None else ()
+                            click_lang = "es"
+                            for speaker, line in reversed(room_snapshot):
+                                if speaker.casefold() == player_key:
+                                    click_lang = detect_language(line)
+                                    break
+                            else:
+                                if recent_conversations is not None:
+                                    slot = recent_conversations.slots.get(player_key)
+                                    if slot is not None and slot.expires > now and slot.exchanges:
+                                        click_lang = detect_language(slot.exchanges[-1].question)
+                            if adapter.submit_npc_interact(
+                                log_event.player, log_event.epoch_ms,
+                                language=click_lang, room_chat=room_snapshot,
+                            ):
+                                npc_interacted_at.pop(player_key, None)
+                                if len(npc_interacted_at) >= MAX_PLAYERS:
+                                    npc_interacted_at.pop(next(iter(npc_interacted_at)))
+                                npc_interacted_at[player_key] = now
+                                emit(event="bridge_npc_interact_admitted", language=click_lang)
+                        else:
+                            recent_events.record(log_event, log_now_ms)
                 except (OSError, ValueError):
                     emit(event="bridge_server_log_unavailable")
             async for event in client.events(**event_options):
@@ -228,6 +261,10 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
             await asyncio.sleep(poll_s)
             now = loop.time()
             repair_items = {player: entry for player, entry in repair_items.items() if entry.expires > now}
+            npc_interacted_at = {
+                player: clicked for player, clicked in npc_interacted_at.items()
+                if now - clicked < NPC_INTERACT_COOLDOWN_S
+            }
             if recent_events is not None:
                 recent_events.expire(int(time.time() * 1000))
             if recent_conversations is not None:

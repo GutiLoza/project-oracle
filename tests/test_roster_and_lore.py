@@ -110,7 +110,7 @@ class ServerLoreTests(unittest.TestCase):
     def test_loads_paper_26_3_plugin_lore_and_matches_plugin_queries(self):
         paper_lore = Path(__file__).resolve().parents[1] / "configs/inference/server-lore-paper-26.3.json"
         lore = load_server_lore(paper_lore)
-        self.assertEqual(len(lore), 8)
+        self.assertEqual(len(lore), 9)
         index = FactIndex(lore_entries=lore)
 
         checks = (
@@ -120,6 +120,8 @@ class ServerLoreTests(unittest.TestCase):
             ("¿cómo funciona la subasta?", "es", "lore:plugin_economy_auction"),
             ("¿hay misiones o quests?", "es", "lore:plugin_misiones"),
             ("how do reward crates work?", "en", "lore:plugin_crates"),
+            ("¿estás en el castillo del spawn?", "es", "lore:oracle_castle_character"),
+            ("where is your NPC character in the castle?", "en", "lore:oracle_castle_character"),
         )
         for query, lang, expected_id in checks:
             hit = index.lookup(query, lang)
@@ -197,6 +199,12 @@ class RosterAndLoreBridgeTests(unittest.IsolatedAsyncioTestCase):
                 await incoming.put(row("Miner_1", "Oracle, ¿quiénes juegan en este servidor?"))
                 reply = await asyncio.wait_for(replies.get(), timeout=2)
                 self.assertIn("Jugadores conocidos del servidor: Miner_1.", reply)
+                self.assertEqual(len(prompts), 0)
+
+                await incoming.put(row("Miner_1", "Oracle, Quien esta en el server"))
+                reply = await asyncio.wait_for(replies.get(), timeout=2)
+                self.assertIn("No puedo confirmar eso desde el chat.", reply)
+                self.assertNotIn("Jugadores conocidos", reply)
                 self.assertEqual(len(prompts), 0)
 
                 # 2. Unknown player question injects negative roster fact into the prompt.
