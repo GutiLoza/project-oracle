@@ -209,11 +209,26 @@
     {
       "id": "forja_de_expedicion",
       "name": "<gold>Forja de expedición",
-      "description": "<gray>Día 4: Crafteá una pechera de hierro y recibí dos diamantes, cuatro bloques de obsidiana y una manzana dorada. Una vez por ciclo.",
+      "description": "<gray>Día 4: Crafteá una armadura completa de hierro y recibí dos diamantes, cuatro bloques de obsidiana y una manzana dorada. Una vez por ciclo.",
       "objectives": [
         {
           "type": "CRAFT",
+          "target": "iron_helmet",
+          "amount": 1
+        },
+        {
+          "type": "CRAFT",
           "target": "iron_chestplate",
+          "amount": 1
+        },
+        {
+          "type": "CRAFT",
+          "target": "iron_leggings",
+          "amount": 1
+        },
+        {
+          "type": "CRAFT",
+          "target": "iron_boots",
           "amount": 1
         }
       ],
@@ -231,7 +246,7 @@
           "count": 1
         }
       ],
-      "oracle_accepted": "Nadie entra al Nether sin armadura. Crafteá una pechera de hierro.",
+      "oracle_accepted": "Nadie entra al Nether sin armadura. Crafteá un set completo de hierro.",
       "oracle_completed": "Así me gusta. Ahí van dos diamantes, cuatro de obsidiana y una manzana dorada."
     },
     {

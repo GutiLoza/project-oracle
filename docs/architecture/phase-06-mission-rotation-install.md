@@ -20,7 +20,7 @@ Maintain a curated pool of 10 admin-approved survival missions in [mission-pool.
 | Day 3 | Wed Dec 16 | `cuidado_con_la_polvora` | `KILL` 6 `creeper` | `1x diamond`, `8x iron_ingot`, `1x golden_apple` |
 | Day 3 | Wed Dec 16 | `forja_dorada` | `CRAFT` 1 `golden_apple` | `2x diamond`, `6x gold_ingot`, `1x golden_apple` |
 | Day 4 | Thu Dec 17 | `cazador_de_sombras` | `KILL` 3 `enderman` | `2x diamond`, `2x golden_apple`, `12x cooked_beef` |
-| Day 4 | Thu Dec 17 | `forja_de_expedicion` | `CRAFT` 1 `iron_chestplate` | `2x diamond`, `4x obsidian`, `1x golden_apple` |
+| Day 4 | Thu Dec 17 | `forja_de_expedicion` | `CRAFT` full iron armor (`iron_helmet`, `iron_chestplate`, `iron_leggings`, `iron_boots`) | `2x diamond`, `4x obsidian`, `1x golden_apple` |
 | Day 5 | Fri Dec 18 | `piedra_del_portal` | `MINE` 6 `obsidian` | `3x diamond`, `3x golden_apple`, `16x cooked_beef` |
 | Day 5 | Fri Dec 18 | `ultima_guardia` | `KILL` 15 `zombie` + `KILL` 10 `skeleton` | `3x diamond`, `8x gold_ingot`, `2x golden_apple` |
 
