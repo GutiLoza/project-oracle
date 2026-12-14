@@ -9,20 +9,20 @@ Maintain a curated pool of 10 admin-approved survival missions in [mission-pool.
 - Syncs the matching Spanish `[Oracle]` accept/complete lines into `plugins/OracleCompanion/config.yml`.
 - Applies live via `misionadmin reload` and `oraclecompanion reload` with **zero Paper restarts**.
 
-## Curated 10-Mission Pool
+## Curated 10-Mission Pool (5-Day Escalation Toward Saturday Nether Expedition)
 
-| # | Base ID | Objective | Reward |
-| --- | --- | --- | --- |
-| 1 | `guardia_del_castillo` | `KILL` 5 `zombie` | `2x iron_ingot`, `5x coal` |
-| 2 | `caza_de_esqueletos` | `KILL` 5 `skeleton` | `2x iron_ingot`, `12x arrow` |
-| 3 | `limpieza_de_aracnidos` | `KILL` 5 `spider` | `2x iron_ingot`, `6x string` |
-| 4 | `cuidado_con_la_polvora` | `KILL` 3 `creeper` | `3x iron_ingot`, `4x torch` |
-| 5 | `turno_en_la_mina` | `MINE` 16 `coal_ore` | `2x iron_ingot`, `4x cooked_beef` |
-| 6 | `vena_de_hierro` | `MINE` 8 `iron_ore` | `2x gold_ingot`, `8x torch` |
-| 7 | `cosecha_de_roble` | `MINE` 24 `oak_log` | `2x iron_ingot`, `8x bread` |
-| 8 | `piedra_para_la_muralla` | `MINE` 32 `stone` | `2x iron_ingot`, `6x coal` |
-| 9 | `provisiones_del_horno` | `CRAFT` 6 `bread` | `2x iron_ingot`, `4x cooked_beef` |
-| 10 | `antorchas_para_la_noche` | `CRAFT` 16 `torch` | `2x iron_ingot`, `4x coal` |
+| Day | Date | Base ID | Objective | Reward |
+| --- | --- | --- | --- | --- |
+| Day 1 | Mon Dec 14 | `guardia_del_castillo` | `KILL` 10 `zombie` | `4x iron_ingot`, `8x coal`, `6x cooked_beef` |
+| Day 1 | Mon Dec 14 | `turno_en_la_mina` | `MINE` 24 `coal_ore` | `4x iron_ingot`, `16x torch`, `8x bread` |
+| Day 2 | Tue Dec 15 | `caza_de_esqueletos` | `KILL` 10 `skeleton` | `6x iron_ingot`, `24x arrow`, `1x golden_apple` |
+| Day 2 | Tue Dec 15 | `vena_de_hierro` | `MINE` 16 `iron_ore` | `6x iron_ingot`, `4x gold_ingot`, `8x cooked_beef` |
+| Day 3 | Wed Dec 16 | `cuidado_con_la_polvora` | `KILL` 6 `creeper` | `1x diamond`, `8x iron_ingot`, `1x golden_apple` |
+| Day 3 | Wed Dec 16 | `forja_dorada` | `CRAFT` 1 `golden_apple` | `2x diamond`, `6x gold_ingot`, `1x golden_apple` |
+| Day 4 | Thu Dec 17 | `cazador_de_sombras` | `KILL` 3 `enderman` | `2x diamond`, `2x golden_apple`, `12x cooked_beef` |
+| Day 4 | Thu Dec 17 | `forja_de_expedicion` | `CRAFT` 1 `iron_chestplate` | `2x diamond`, `4x obsidian`, `1x golden_apple` |
+| Day 5 | Fri Dec 18 | `piedra_del_portal` | `MINE` 6 `obsidian` | `3x diamond`, `3x golden_apple`, `16x cooked_beef` |
+| Day 5 | Fri Dec 18 | `ultima_guardia` | `KILL` 15 `zombie` + `KILL` 10 `skeleton` | `3x diamond`, `8x gold_ingot`, `2x golden_apple` |
 
 ## Local Validation
 

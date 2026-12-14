@@ -103,7 +103,7 @@ class MissionRotationTests(unittest.TestCase):
         self.assertIn("  escudo:\n", out1)
         self.assertNotIn("  guardia_del_castillo:\n", out1)
         self.assertIn("  guardia_del_castillo_20261214:\n", out1)
-        self.assertIn("  caza_de_esqueletos_20261214:\n", out1)
+        self.assertIn("  turno_en_la_mina_20261214:\n", out1)
         self.assertIn("DataVersion: 5023", out1)
 
         out2 = rm.build_quests_yml(
@@ -112,8 +112,17 @@ class MissionRotationTests(unittest.TestCase):
         self.assertIn("  misiondia1:\n", out2)
         self.assertIn("  escudo:\n", out2)
         self.assertNotIn("guardia_del_castillo_20261214", out2)
-        self.assertIn("  limpieza_de_aracnidos_20261215:\n", out2)
-        self.assertIn("  cuidado_con_la_polvora_20261215:\n", out2)
+        self.assertIn("  caza_de_esqueletos_20261215:\n", out2)
+        self.assertIn("  vena_de_hierro_20261215:\n", out2)
+
+        # Day 5 includes multi-objective ultima_guardia
+        day5 = datetime.date(2026, 12, 18)
+        out5 = rm.build_quests_yml(
+            out2, self.pool, rm.select_active_missions(self.pool, day5)
+        )
+        self.assertIn("  piedra_del_portal_20261218:\n", out5)
+        self.assertIn("  ultima_guardia_20261218:\n", out5)
+        self.assertIn("      '2':\n", out5)
 
     def test_build_companion_config_updates_only_quests_block(self):
         companion_src = (
@@ -126,7 +135,7 @@ class MissionRotationTests(unittest.TestCase):
         self.assertIn('prefix: "<light_purple>[Oracle]</light_purple> <white>"', updated)
         self.assertNotIn("  guardia_del_castillo:\n", updated)
         self.assertIn("  guardia_del_castillo_20261214:\n", updated)
-        self.assertIn("  caza_de_esqueletos_20261214:\n", updated)
+        self.assertIn("  turno_en_la_mina_20261214:\n", updated)
 
     def test_cli_atomic_write_and_dry_run(self):
         with tempfile.TemporaryDirectory() as tmp:

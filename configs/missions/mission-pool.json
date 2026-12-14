@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "timezone": "America/New_York",
   "active_count": 2,
   "cycle_days": 1,
@@ -13,242 +13,287 @@
     {
       "id": "guardia_del_castillo",
       "name": "<gold>Guardia del castillo",
-      "description": "<gray>Derrotá a cinco zombis y recibí dos lingotes de hierro y cinco de carbón. Una vez por ciclo.",
+      "description": "<gray>Día 1: Derrotá a diez zombis y recibí cuatro lingotes de hierro, ocho de carbón y seis filetes. Una vez por ciclo.",
       "objectives": [
         {
           "type": "KILL",
           "target": "zombie",
-          "amount": 5
+          "amount": 10
         }
       ],
       "rewards": [
         {
           "id": "minecraft:iron_ingot",
-          "count": 2
+          "count": 4
         },
         {
           "id": "minecraft:coal",
-          "count": 5
-        }
-      ],
-      "oracle_accepted": "Derrotá a cinco zombis para completar la misión.",
-      "oracle_completed": "Bien hecho. Ahí van tus dos lingotes de hierro y cinco de carbón."
-    },
-    {
-      "id": "caza_de_esqueletos",
-      "name": "<gold>Caza de esqueletos",
-      "description": "<gray>Derrotá a cinco esqueletos y recibí dos lingotes de hierro y doce flechas. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "KILL",
-          "target": "skeleton",
-          "amount": 5
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 2
+          "count": 8
         },
         {
-          "id": "minecraft:arrow",
-          "count": 12
-        }
-      ],
-      "oracle_accepted": "Ojo con los arqueros. Derrotá a cinco esqueletos y el botín es tuyo.",
-      "oracle_completed": "Buena puntería. Ahí tenés tus dos lingotes de hierro y doce flechas."
-    },
-    {
-      "id": "limpieza_de_aracnidos",
-      "name": "<gold>Limpieza de arácnidos",
-      "description": "<gray>Derrotá a cinco arañas y recibí dos lingotes de hierro y seis de hilo. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "KILL",
-          "target": "spider",
-          "amount": 5
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 2
-        },
-        {
-          "id": "minecraft:string",
+          "id": "minecraft:cooked_beef",
           "count": 6
         }
       ],
-      "oracle_accepted": "Hay arañas merodeando. Derrotá a cinco y te ganás la recompensa.",
-      "oracle_completed": "Listo con las arañas. Ahí van tus dos lingotes de hierro y seis de hilo."
-    },
-    {
-      "id": "cuidado_con_la_polvora",
-      "name": "<gold>Cuidado con la pólvora",
-      "description": "<gray>Derrotá a tres creepers y recibí tres lingotes de hierro y cuatro antorchas. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "KILL",
-          "target": "creeper",
-          "amount": 3
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 3
-        },
-        {
-          "id": "minecraft:torch",
-          "count": 4
-        }
-      ],
-      "oracle_accepted": "No los dejés explotar cerca del castillo. Derrotá a tres creepers.",
-      "oracle_completed": "Todo intacto. Ahí van tus tres lingotes de hierro y cuatro antorchas."
+      "oracle_accepted": "Día uno de preparación. Derrotá a diez zombis para despejar los alrededores.",
+      "oracle_completed": "Buen arranque. Ahí van cuatro lingotes de hierro, ocho de carbón y seis filetes."
     },
     {
       "id": "turno_en_la_mina",
       "name": "<gold>Turno en la mina",
-      "description": "<gray>Picá dieciséis menas de carbón y recibí dos lingotes de hierro y cuatro filetes cocidos. Una vez por ciclo.",
+      "description": "<gray>Día 1: Picá veinticuatro menas de carbón y recibí cuatro lingotes de hierro, dieciséis antorchas y ocho panes. Una vez por ciclo.",
       "objectives": [
         {
           "type": "MINE",
           "target": "coal_ore",
-          "amount": 16
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 2
-        },
-        {
-          "id": "minecraft:cooked_beef",
-          "count": 4
-        }
-      ],
-      "oracle_accepted": "Bajá a picar dieciséis menas de carbón. Te espera buena paga.",
-      "oracle_completed": "Buen turno de mina. Ahí tenés dos lingotes de hierro y cuatro filetes."
-    },
-    {
-      "id": "vena_de_hierro",
-      "name": "<gold>Vena de hierro",
-      "description": "<gray>Picá ocho menas de hierro y recibí dos lingotes de oro y ocho antorchas. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "MINE",
-          "target": "iron_ore",
-          "amount": 8
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:gold_ingot",
-          "count": 2
-        },
-        {
-          "id": "minecraft:torch",
-          "count": 8
-        }
-      ],
-      "oracle_accepted": "Buscá ocho menas de hierro bajo tierra y completás el encargo.",
-      "oracle_completed": "Excelente extracción. Ahí van tus dos lingotes de oro y ocho antorchas."
-    },
-    {
-      "id": "cosecha_de_roble",
-      "name": "<gold>Cosecha de roble",
-      "description": "<gray>Talá veinticuatro troncos de roble y recibí dos lingotes de hierro y ocho panes. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "MINE",
-          "target": "oak_log",
           "amount": 24
         }
       ],
       "rewards": [
         {
           "id": "minecraft:iron_ingot",
-          "count": 2
+          "count": 4
+        },
+        {
+          "id": "minecraft:torch",
+          "count": 16
         },
         {
           "id": "minecraft:bread",
           "count": 8
         }
       ],
-      "oracle_accepted": "Necesitamos madera. Talá veinticuatro troncos de roble.",
-      "oracle_completed": "Buena cosecha. Ahí tenés dos lingotes de hierro y ocho panes."
+      "oracle_accepted": "Vamos a necesitar combustible y luz. Picá veinticuatro menas de carbón.",
+      "oracle_completed": "Buen turno de mina. Ahí tenés cuatro lingotes de hierro, dieciséis antorchas y ocho panes."
     },
     {
-      "id": "piedra_para_la_muralla",
-      "name": "<gold>Piedra para la muralla",
-      "description": "<gray>Picá treinta y dos bloques de piedra y recibí dos lingotes de hierro y seis de carbón. Una vez por ciclo.",
+      "id": "caza_de_esqueletos",
+      "name": "<gold>Caza de esqueletos",
+      "description": "<gray>Día 2: Derrotá a diez esqueletos y recibí seis lingotes de hierro, veinticuatro flechas y una manzana dorada. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "skeleton",
+          "amount": 10
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 6
+        },
+        {
+          "id": "minecraft:arrow",
+          "count": 24
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 1
+        }
+      ],
+      "oracle_accepted": "Hoy sube la apuesta. Derrotá a diez esqueletos y te equipás mejor.",
+      "oracle_completed": "Excelente puntería. Ahí van seis lingotes de hierro, veinticuatro flechas y una manzana dorada."
+    },
+    {
+      "id": "vena_de_hierro",
+      "name": "<gold>Vena de hierro",
+      "description": "<gray>Día 2: Picá dieciséis menas de hierro y recibí seis lingotes de hierro, cuatro de oro y ocho filetes. Una vez por ciclo.",
       "objectives": [
         {
           "type": "MINE",
-          "target": "stone",
-          "amount": 32
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 2
-        },
-        {
-          "id": "minecraft:coal",
-          "count": 6
-        }
-      ],
-      "oracle_accepted": "La muralla pide refuerzos. Picá treinta y dos bloques de piedra.",
-      "oracle_completed": "Con eso alcanza. Ahí van tus dos lingotes de hierro y seis de carbón."
-    },
-    {
-      "id": "provisiones_del_horno",
-      "name": "<gold>Provisiones del horno",
-      "description": "<gray>Crafteá seis panes y recibí dos lingotes de hierro y cuatro filetes cocidos. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "CRAFT",
-          "target": "bread",
-          "amount": 6
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 2
-        },
-        {
-          "id": "minecraft:cooked_beef",
-          "count": 4
-        }
-      ],
-      "oracle_accepted": "Prepará seis panes en la mesa de crafteo y la misión es tuya.",
-      "oracle_completed": "Rico olor a pan. Ahí van tus dos lingotes de hierro y cuatro filetes."
-    },
-    {
-      "id": "antorchas_para_la_noche",
-      "name": "<gold>Antorchas para la noche",
-      "description": "<gray>Crafteá dieciséis antorchas y recibí dos lingotes de hierro y cuatro de carbón. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "CRAFT",
-          "target": "torch",
+          "target": "iron_ore",
           "amount": 16
         }
       ],
       "rewards": [
         {
           "id": "minecraft:iron_ingot",
+          "count": 6
+        },
+        {
+          "id": "minecraft:gold_ingot",
+          "count": 4
+        },
+        {
+          "id": "minecraft:cooked_beef",
+          "count": 8
+        }
+      ],
+      "oracle_accepted": "El hierro nunca sobra antes del Nether. Picá dieciséis menas de hierro.",
+      "oracle_completed": "Gran cosecha. Ahí tenés seis lingotes de hierro, cuatro de oro y ocho filetes."
+    },
+    {
+      "id": "cuidado_con_la_polvora",
+      "name": "<gold>Cuidado con la pólvora",
+      "description": "<gray>Día 3: Derrotá a seis creepers y recibí un diamante, ocho lingotes de hierro y una manzana dorada. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "creeper",
+          "amount": 6
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "id": "minecraft:iron_ingot",
+          "count": 8
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 1
+        }
+      ],
+      "oracle_accepted": "Seis creepers sin que vuelen el castillo. El botín ya trae diamante.",
+      "oracle_completed": "Todo en pie. Ahí van un diamante, ocho lingotes de hierro y una manzana dorada."
+    },
+    {
+      "id": "forja_dorada",
+      "name": "<gold>Forja dorada",
+      "description": "<gray>Día 3: Crafteá una manzana dorada y recibí dos diamantes, seis lingotes de oro y una manzana dorada extra. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "golden_apple",
+          "amount": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:diamond",
           "count": 2
         },
         {
-          "id": "minecraft:coal",
-          "count": 4
+          "id": "minecraft:gold_ingot",
+          "count": 6
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 1
         }
       ],
-      "oracle_accepted": "Iluminemos el camino. Crafteá dieciséis antorchas.",
-      "oracle_completed": "Mucho más claro ahora. Ahí van tus dos lingotes de hierro y cuatro de carbón."
+      "oracle_accepted": "El oro te va a salvar en el Nether. Crafteá una manzana dorada y te duplico la apuesta.",
+      "oracle_completed": "Bien pensado. Ahí van dos diamantes, seis lingotes de oro y una manzana dorada extra."
+    },
+    {
+      "id": "cazador_de_sombras",
+      "name": "<gold>Cazador de sombras",
+      "description": "<gray>Día 4: Derrotá a tres endermen y recibí dos diamantes, dos manzanas doradas y doce filetes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "enderman",
+          "amount": 3
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 2
+        },
+        {
+          "id": "minecraft:cooked_beef",
+          "count": 12
+        }
+      ],
+      "oracle_accepted": "Cuidado con mirarles a los ojos. Derrotá a tres endermen.",
+      "oracle_completed": "Impresionante. Ahí tenés dos diamantes, dos manzanas doradas y doce filetes."
+    },
+    {
+      "id": "forja_de_expedicion",
+      "name": "<gold>Forja de expedición",
+      "description": "<gray>Día 4: Crafteá una pechera de hierro y recibí dos diamantes, cuatro bloques de obsidiana y una manzana dorada. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "iron_chestplate",
+          "amount": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "id": "minecraft:obsidian",
+          "count": 4
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 1
+        }
+      ],
+      "oracle_accepted": "Nadie entra al Nether sin armadura. Crafteá una pechera de hierro.",
+      "oracle_completed": "Así me gusta. Ahí van dos diamantes, cuatro de obsidiana y una manzana dorada."
+    },
+    {
+      "id": "piedra_del_portal",
+      "name": "<gold>Piedra del portal",
+      "description": "<gray>Día 5: Picá seis bloques de obsidiana y recibí tres diamantes, tres manzanas doradas y dieciséis filetes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "obsidian",
+          "amount": 6
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 3
+        },
+        {
+          "id": "minecraft:cooked_beef",
+          "count": 16
+        }
+      ],
+      "oracle_accepted": "Mañana abren el Nether. Picá seis bloques de obsidiana para el portal.",
+      "oracle_completed": "El portal casi está listo. Ahí van tres diamantes, tres manzanas doradas y dieciséis filetes."
+    },
+    {
+      "id": "ultima_guardia",
+      "name": "<gold>Última guardia",
+      "description": "<gray>Día 5: Derrotá a quince zombis y diez esqueletos y recibí tres diamantes, ocho lingotes de oro y dos manzanas doradas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "zombie",
+          "amount": 15
+        },
+        {
+          "type": "KILL",
+          "target": "skeleton",
+          "amount": 10
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "id": "minecraft:gold_ingot",
+          "count": 8
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 2
+        }
+      ],
+      "oracle_accepted": "Última prueba antes del Nether: quince zombis y diez esqueletos.",
+      "oracle_completed": "Están listos para mañana. Ahí tenés tres diamantes, ocho lingotes de oro y dos manzanas doradas."
     }
   ]
 }
