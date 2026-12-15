@@ -1,0 +1,20 @@
+[Unit]
+Description=Oracle daily mission pool rotator (Misiones + OracleCompanion)
+After=network.target
+
+[Service]
+Type=oneshot
+User=amp
+Group=amp
+LoadCredential=amp_password:/etc/oracle-bridge/amp-password
+ExecStart=/usr/bin/python3 /opt/oracle-missions/rotate_missions.py \
+    --pool /etc/oracle-missions/mission-pool.json \
+    --quests-yml <AMP_INSTANCE>/Minecraft/plugins/Misiones/quests.yml \
+    --companion-config <AMP_INSTANCE>/Minecraft/plugins/OracleCompanion/config.yml \
+    --amp-url http://127.0.0.1:<AMP_PORT> \
+    --amp-user <AMP_USER> \
+    --amp-password-credential amp_password
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=<AMP_INSTANCE>/Minecraft/plugins/Misiones <AMP_INSTANCE>/Minecraft/plugins/OracleCompanion

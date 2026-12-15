@@ -20,11 +20,14 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+from urllib.parse import urlparse
+import urllib.request
 from zoneinfo import ZoneInfo
 
 
 QUEST_ID_RE = re.compile(r"^[a-z0-9_-]+$")
 VALID_TYPES = frozenset({"MINE", "CRAFT", "KILL", "LOCATION", "RAID", "DELIVER"})
+RELOAD_COMMANDS = ("misionadmin reload", "oraclecompanion reload")
 
 
 def yaml_quote(value: str) -> str:
@@ -222,12 +225,74 @@ def atomic_write(path: Path, content: str) -> None:
         raise
 
 
+def read_systemd_credential(name: str) -> str:
+    cred_dir = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not cred_dir:
+        raise RuntimeError("CREDENTIALS_DIRECTORY is not set")
+    cred_path = Path(cred_dir) / name
+    return cred_path.read_text(encoding="utf-8").strip()
+
+
+def validate_loopback_amp_url(amp_url: str) -> str:
+    parsed = urlparse(amp_url)
+    if parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not parsed.port:
+        raise ValueError("amp_url must be an http://127.0.0.1:<port> loopback URL")
+    return amp_url.rstrip("/")
+
+
+def amp_post(base_url: str, method: str, payload: dict, *, session_id: str | None = None, timeout_s: float = 10.0):
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    body_payload = dict(payload)
+    if session_id:
+        headers["Authorization"] = f"Bearer {session_id}"
+        body_payload["SESSIONID"] = session_id
+    req = urllib.request.Request(
+        f"{base_url}/API/Core/{method}",
+        data=json.dumps(body_payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        raw = resp.read().decode("utf-8", errors="replace").strip()
+    data = json.loads(raw) if raw else None
+    if isinstance(data, dict) and set(data) == {"result"}:
+        data = data["result"]
+    if isinstance(data, dict) and ("Title" in data or data.get("success") is False):
+        raise RuntimeError(f"AMP {method} rejected")
+    return data
+
+
+def reload_plugins_via_amp(amp_url: str, username: str, password: str, commands=RELOAD_COMMANDS) -> None:
+    base_url = validate_loopback_amp_url(amp_url)
+    login = amp_post(base_url, "Login", {
+        "username": username,
+        "password": password,
+        "token": "",
+        "rememberMe": False,
+    })
+    if not isinstance(login, dict) or login.get("success") is not True or not login.get("sessionID"):
+        raise RuntimeError("AMP login failed")
+    session_id = login["sessionID"]
+    try:
+        for cmd in commands:
+            amp_post(base_url, "SendConsoleMessage", {"message": cmd}, session_id=session_id)
+    finally:
+        try:
+            amp_post(base_url, "Logout", {}, session_id=session_id)
+        except Exception:
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Rotate active Misiones quests from a JSON pool.")
     parser.add_argument("--pool", required=True, type=Path, help="Path to mission-pool.json")
     parser.add_argument("--quests-yml", required=True, type=Path, help="Path to plugins/Misiones/quests.yml")
     parser.add_argument("--companion-config", type=Path, help="Optional path to plugins/OracleCompanion/config.yml")
     parser.add_argument("--date", help="Override rotation date (YYYY-MM-DD); defaults to today in pool timezone")
+    parser.add_argument("--amp-url", help="Optional loopback AMP URL (http://127.0.0.1:<port>) to reload plugins")
+    parser.add_argument("--amp-user", help="AMP username (required with --amp-url)")
+    parser.add_argument("--amp-password-credential", default="amp_password",
+                        help="systemd credential name under CREDENTIALS_DIRECTORY (default: amp_password)")
     parser.add_argument("--dry-run", action="store_true", help="Print selected missions without writing files")
     args = parser.parse_args(argv)
 
@@ -261,7 +326,15 @@ def main(argv: list[str] | None = None) -> int:
     if new_companion is not None and args.companion_config is not None:
         atomic_write(args.companion_config, new_companion)
 
-    print(f"ROTATED date={target_date.isoformat()} active={','.join(active_ids)}")
+    reloaded = False
+    if args.amp_url:
+        if not args.amp_user:
+            raise ValueError("--amp-user is required when --amp-url is set")
+        password = read_systemd_credential(args.amp_password_credential)
+        reload_plugins_via_amp(args.amp_url, args.amp_user, password)
+        reloaded = True
+
+    print(f"ROTATED date={target_date.isoformat()} active={','.join(active_ids)} reloaded={str(reloaded).lower()}")
     return 0
 
 

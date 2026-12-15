@@ -42,8 +42,35 @@ Maintain a curated pool of 10 admin-approved survival missions in [mission-pool.
        --companion-config <AMP_INSTANCE>/Minecraft/plugins/OracleCompanion/config.yml
    ```
    Then run `misionadmin reload` and `oraclecompanion reload` in the AMP Console (or in-game as OP) and confirm in Oracle's menu that `misiondia1`, `escudo`, and today's 2 rotated missions appear with intact rewards and Oracle lines.
-3. **Optional daily automation (requires separate approval for persistent systemd timer):**
-   - Add a `systemd` timer at `05:00 America/New_York` that runs `rotate_missions.py` as `amp` and sends `misionadmin reload` + `oraclecompanion reload` through AMP's console API.
+3. **Automated daily `systemd` timer (`05:00 America/New_York`, requires explicit owner approval):**
+   - Unit templates:
+     - [oracle-mission-rotate.service](../../configs/systemd/oracle-mission-rotate.service) — oneshot unit running as `amp:amp` with `ProtectSystem=strict`, `NoNewPrivileges=yes`, `PrivateTmp=yes`, and `LoadCredential=amp_password:/etc/oracle-bridge/amp-password` (reusing the existing root-owned `0400` AMP credential without duplicating secrets). Runs `rotate_missions.py` and reloads `Misiones` + `OracleCompanion` over loopback `http://127.0.0.1:<AMP_PORT>`.
+     - [oracle-mission-rotate.timer](../../configs/systemd/oracle-mission-rotate.timer) — triggers daily at `05:00 America/New_York` (`Persistent=false` so a mid-day VM reboot never swaps active missions out from under online players).
+   - **Install commands on `<minecraft-vm>` (interactive `sudo`):**
+     1. Update `/opt/oracle-missions/rotate_missions.py` with the AMP-reload-capable version (verify SHA-256).
+     2. Render `<AMP_INSTANCE>`, `<AMP_PORT>`, and `<AMP_USER>` (matching `oracle-minecraft-bridge.service`'s existing `--amp-url` and `--amp-user`) into `/etc/systemd/system/oracle-mission-rotate.service` and install `/etc/systemd/system/oracle-mission-rotate.timer` (`0644`, `root:root`).
+     3. Verify unit syntax, enable timer, and run one immediate test invocation (which rotates to today's date and reloads both plugins live):
+        ```bash
+        sudo systemd-analyze verify \
+            /etc/systemd/system/oracle-mission-rotate.service \
+            /etc/systemd/system/oracle-mission-rotate.timer
+        sudo systemctl daemon-reload
+        sudo systemctl enable --now oracle-mission-rotate.timer
+        sudo systemctl start oracle-mission-rotate.service
+        ```
+   - **Verification:**
+     ```bash
+     systemctl list-timers oracle-mission-rotate.timer
+     journalctl -u oracle-mission-rotate.service -n 20 -o cat
+     ```
+     Confirm `ROTATED date=YYYY-MM-DD active=... reloaded=true` in the journal, `NEXT` shows `05:00 EST`/`EDT` the following day, and `logs/latest.log` shows `[Misiones] Misiones recargadas.` and `OracleCompanion config reloaded.`.
+   - **Rollback:**
+     ```bash
+     sudo systemctl disable --now oracle-mission-rotate.timer
+     sudo rm -f /etc/systemd/system/oracle-mission-rotate.timer \
+         /etc/systemd/system/oracle-mission-rotate.service
+     sudo systemctl daemon-reload
+     ```
 
 ## Impact, Risks & Rollback
 

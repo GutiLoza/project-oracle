@@ -1,7 +1,11 @@
 import datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -169,6 +173,76 @@ class MissionRotationTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertIn("guardia_del_castillo_20261214:", quests_file.read_text(encoding="utf-8"))
             self.assertIn("guardia_del_castillo_20261214:", companion_file.read_text(encoding="utf-8"))
+
+    def test_validate_loopback_amp_url_rejects_non_loopback(self):
+        with self.assertRaises(ValueError):
+            rm.validate_loopback_amp_url("http://10.0.0.5:8080")
+        with self.assertRaises(ValueError):
+            rm.validate_loopback_amp_url("https://127.0.0.1:8080")
+        self.assertEqual(rm.validate_loopback_amp_url("http://127.0.0.1:8080/"), "http://127.0.0.1:8080")
+
+    def test_amp_reload_sends_login_commands_and_logout(self):
+        calls = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                pass
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                calls.append((self.path, body))
+                if self.path == "/API/Core/Login":
+                    resp = {"success": True, "sessionID": "test-session-123"}
+                else:
+                    resp = None
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                if resp is not None:
+                    self.wfile.write(json.dumps(resp).encode("utf-8"))
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                cred_dir = Path(tmp) / "creds"
+                cred_dir.mkdir()
+                (cred_dir / "amp_password").write_text("secret-pass\n", encoding="utf-8")
+                quests_file = Path(tmp) / "quests.yml"
+                quests_file.write_text(SAMPLE_EXISTING_QUESTS, encoding="utf-8")
+
+                old_cred = os.environ.get("CREDENTIALS_DIRECTORY")
+                os.environ["CREDENTIALS_DIRECTORY"] = str(cred_dir)
+                try:
+                    rc = rm.main([
+                        "--pool", str(self.pool_path),
+                        "--quests-yml", str(quests_file),
+                        "--date", "2026-12-15",
+                        "--amp-url", f"http://127.0.0.1:{port}",
+                        "--amp-user", "oracle-bot",
+                        "--amp-password-credential", "amp_password",
+                    ])
+                finally:
+                    if old_cred is None:
+                        os.environ.pop("CREDENTIALS_DIRECTORY", None)
+                    else:
+                        os.environ["CREDENTIALS_DIRECTORY"] = old_cred
+                self.assertEqual(rc, 0)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        self.assertEqual([c[0] for c in calls], [
+            "/API/Core/Login",
+            "/API/Core/SendConsoleMessage",
+            "/API/Core/SendConsoleMessage",
+            "/API/Core/Logout",
+        ])
+        self.assertEqual(calls[1][1]["message"], "misionadmin reload")
+        self.assertEqual(calls[2][1]["message"], "oraclecompanion reload")
 
 
 if __name__ == "__main__":
