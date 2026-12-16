@@ -1,5 +1,7 @@
 # Phase 06 — 10-Mission Rotating Pool install proposal
 
+**Live & verified (Dec 16, 2026).** `/opt/oracle-missions/rotate_missions.py` (`92f23bdf…`), `/etc/oracle-missions/mission-pool.json` (`52ab3389…`), `oracle-mission-rotate.service`, and `oracle-mission-rotate.timer` (`53e2bfdd…`) are installed and enabled on `<minecraft-vm>`. Verified live test run: `ROTATED date=2026-12-16 active=cuidado_con_la_polvora_20261216,forja_dorada_20261216 reloaded=true`, `latest.log` confirmed `[Misiones] Misiones recargadas.` and `OracleCompanion config reloaded.`, all non-pool quests were preserved untouched, and the next scheduled run is `05:00 America/New_York` (`10:00 UTC`) daily.
+
 ## Purpose
 
 Maintain a curated pool of 10 admin-approved survival missions in [mission-pool.json](../../configs/missions/mission-pool.json) and unlock **2 missions per day** (configurable to `1` or `2`, daily or every N days in `America/New_York`) via [rotate_missions.py](../../scripts/rotate_missions.py):
