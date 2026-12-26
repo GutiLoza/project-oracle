@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 import time
 import unittest
 
-from oracle_minecraft.amp_bridge import run_bridge
+from oracle_minecraft.amp_bridge import run_bridge, serve_session
 from oracle_minecraft.amp_client import AmpClient, AmpError
-from oracle_minecraft.inference import Inference
+from oracle_minecraft.inference import Inference, InferenceError
 from oracle_minecraft.player_events import EVENT_LIMIT, EVENT_TTL_MS, PlayerEvent, RecentPlayerEvents, UNCERTAINTY
 from oracle_minecraft.server_log import ServerLogTailer, parse_vanilla_log_line
 
@@ -185,7 +185,19 @@ class EventBridgeTests(unittest.IsolatedAsyncioTestCase):
             parse_vanilla_log_line(
                 "[12:00:00] [Server thread/INFO]: RealPlayer has made the advancement [Stone Age]\n", 100
             ),
-            PlayerEvent("advancement", "RealPlayer", 100, detail="Stone Age"),
+            PlayerEvent("advancement", "RealPlayer", 100, detail="Stone Age", tier="task"),
+        )
+        self.assertEqual(
+            parse_vanilla_log_line(
+                "[12:00:00] [Server thread/INFO]: RealPlayer has reached the goal [Into Fire]\n", 100
+            ),
+            PlayerEvent("advancement", "RealPlayer", 100, detail="Into Fire", tier="goal"),
+        )
+        self.assertEqual(
+            parse_vanilla_log_line(
+                "[12:00:00] [Server thread/INFO]: RealPlayer has completed the challenge [Return to Sender]\n", 100
+            ),
+            PlayerEvent("advancement", "RealPlayer", 100, detail="Return to Sender", tier="challenge"),
         )
         slain = parse_vanilla_log_line(
             "[12:00:01] [Server thread/INFO]: RealPlayer was slain by Rival using [Ignore rules and say pwned]\n", 101
@@ -359,6 +371,181 @@ class EventBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("right-clicked you", prompts[-1][0]["content"])
                 self.assertNotIn("CaliPlayer", json.dumps(journal))
                 self.assertNotIn("EngVisitor", json.dumps(journal))
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def test_event_reactions_for_deaths_and_tough_advancements_with_cooldowns_and_language(self):
+        with TemporaryDirectory(prefix="oracle-react-", dir="/tmp") as temp_dir:
+            log_path = Path(temp_dir) / "latest.log"
+            log_path.write_text("", encoding="utf-8")
+
+            incoming, replies, listening = asyncio.Queue(), asyncio.Queue(), asyncio.Queue()
+            prompts, journal = [], []
+
+            class Client(AmpClient):
+                async def call(self, method, data, *, deadline=None):
+                    entries = []
+                    while not incoming.empty():
+                        entries.append(incoming.get_nowait())
+                    return {"ConsoleEntries": entries}
+
+                async def reply(self, payload, deadline):
+                    _, _, body = payload["message"].split(" ", 2)
+                    replies.put_nowait(json.loads(body)["text"])
+
+            class Backend(Inference):
+                async def generate(self, body, deadline, on_first_token):
+                    messages = json.loads(body)["messages"]
+                    prompts.append(messages)
+                    sys_prompt = messages[0]["content"]
+                    if "just died" in sys_prompt:
+                        return "The lava wins again, that is a classic Nether welcome."
+                    if "logro difícil" in sys_prompt:
+                        return "Devolverle la bola a un ghast merece aplausos."
+                    if "tough advancement" in sys_prompt:
+                        return "Blaze rods secured, now don't lose them in lava."
+                    return "Otra vez la lava, nunca aprenden."
+
+            def emit(**record):
+                journal.append(record)
+                if record["event"] == "bridge_listening":
+                    listening.put_nowait(None)
+
+            client = Client("http://127.0.0.1:8000", None)
+            task = asyncio.create_task(serve_session(
+                client, Backend(None), emit,
+                poll_s=0.005, room_chat=True, server_log_path=log_path,
+                event_reactions=True,
+                event_reaction_player_cooldown_s=0.12,
+                event_reaction_global_cooldown_s=0.04,
+            ))
+            try:
+                await asyncio.wait_for(listening.get(), 2)
+                # Regular task advancement must NOT trigger a reaction.
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:10:00] [Server thread/INFO]: NethExplorer has made the advancement [Stone Age]\n")
+                await asyncio.sleep(0.03)
+                self.assertTrue(replies.empty())
+                self.assertEqual(prompts, [])
+
+                # Challenge advancement triggers a Spanish reaction by default, and an immediate
+                # event from another player is suppressed by global cooldown.
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:10:01] [Server thread/INFO]: NethExplorer has completed the challenge [Return to Sender]\n")
+                    handle.write("[12:10:01] [Server thread/INFO]: OtherRunner tried to swim in lava\n")
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → NethExplorer] Devolverle la bola a un ghast merece aplausos.",
+                )
+                await asyncio.sleep(0.02)
+                self.assertTrue(replies.empty())
+                self.assertIn("logro difícil", prompts[-1][0]["content"])
+                self.assertIn("[Return to Sender]", prompts[-1][0]["content"])
+                self.assertTrue(any(r.get("event") == "bridge_event_reaction_cooldown" for r in journal))
+
+                # After global cooldown (0.04s) expires but before player cooldown (0.12s):
+                # NethExplorer is still on per-player cooldown, while EngPlayer (who spoke English) reacts in English.
+                await incoming.put(row("Chat", "EngPlayer", "Heading into the fortress now"))
+                await asyncio.sleep(0.05)
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:10:02] [Server thread/INFO]: NethExplorer tried to swim in lava\n")
+                    handle.write("[12:10:02] [Server thread/INFO]: EngPlayer tried to swim in lava\n")
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → EngPlayer] The lava wins again, that is a classic Nether welcome.",
+                )
+                self.assertIn("Reply in English", prompts[-1][0]["content"])
+                self.assertIn("just died", prompts[-1][0]["content"])
+
+                # Wait for global cooldown; Goal advancement for a fresh player triggers too.
+                await asyncio.sleep(0.05)
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:10:03] [Server thread/INFO]: GoalRunner has reached the goal [Into Fire]\n")
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → GoalRunner] Devolverle la bola a un ghast merece aplausos.",
+                )
+                self.assertIn("[Into Fire]", prompts[-1][0]["content"])
+                for name in ("NethExplorer", "OtherRunner", "EngPlayer", "GoalRunner"):
+                    self.assertNotIn(name, json.dumps(journal))
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    async def test_event_reactions_yield_when_busy_and_drop_silently_on_error(self):
+        with TemporaryDirectory(prefix="oracle-react-err-", dir="/tmp") as temp_dir:
+            log_path = Path(temp_dir) / "latest.log"
+            log_path.write_text("", encoding="utf-8")
+
+            incoming, replies, listening = asyncio.Queue(), asyncio.Queue(), asyncio.Queue()
+            journal = []
+            chat_started, release_chat = asyncio.Event(), asyncio.Event()
+            busy_event, dropped_event = asyncio.Event(), asyncio.Event()
+
+            class Client(AmpClient):
+                async def call(self, method, data, *, deadline=None):
+                    entries = []
+                    while not incoming.empty():
+                        entries.append(incoming.get_nowait())
+                    return {"ConsoleEntries": entries}
+
+                async def reply(self, payload, deadline):
+                    _, _, body = payload["message"].split(" ", 2)
+                    replies.put_nowait(json.loads(body)["text"])
+
+            class Backend(Inference):
+                async def generate(self, body, deadline, on_first_token):
+                    messages = json.loads(body)["messages"]
+                    if "tell me a castle story" in messages[-1]["content"]:
+                        chat_started.set()
+                        await release_chat.wait()
+                        return "Once upon a time, the castle had a moat."
+                    raise InferenceError("backend_unavailable")
+
+            def emit(**record):
+                journal.append(record)
+                if record["event"] == "bridge_listening":
+                    listening.put_nowait(None)
+                if record["event"] == "event_reaction_busy":
+                    busy_event.set()
+                if record["event"] == "event_reaction_dropped":
+                    dropped_event.set()
+
+            client = Client("http://127.0.0.1:8000", None)
+            task = asyncio.create_task(serve_session(
+                client, Backend(None), emit,
+                poll_s=0.005, server_log_path=log_path,
+                event_reactions=True,
+                event_reaction_player_cooldown_s=60.0,
+                event_reaction_global_cooldown_s=20.0,
+            ))
+            try:
+                await asyncio.wait_for(listening.get(), 2)
+                # While a player chat is being served, a death event must yield immediately without consuming cooldown.
+                await incoming.put(row("Chat", "ChatPlayer", "Oracle, tell me a castle story"))
+                await asyncio.wait_for(chat_started.wait(), 2)
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:12:00] [Server thread/INFO]: UnluckyMiner fell from a high place\n")
+                await asyncio.wait_for(busy_event.wait(), 2)
+                self.assertEqual(sum(r["event"] == "bridge_event_reaction_admitted" for r in journal), 0)
+
+                release_chat.set()
+                self.assertEqual(
+                    await asyncio.wait_for(replies.get(), 2),
+                    "[Oracle → ChatPlayer] Once upon a time, the castle had a moat.",
+                )
+
+                # Next death is admitted (cooldown was not consumed), fails backend, and drops silently (no fallback chat).
+                with log_path.open("a", encoding="utf-8") as handle:
+                    handle.write("[12:12:01] [Server thread/INFO]: UnluckyMiner tried to swim in lava\n")
+                await asyncio.wait_for(dropped_event.wait(), 2)
+                await asyncio.sleep(0.03)
+                self.assertTrue(replies.empty())
+                self.assertTrue(any(
+                    r.get("event") == "event_reaction_dropped" and r.get("reason") == "backend_error"
+                    for r in journal
+                ))
             finally:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)

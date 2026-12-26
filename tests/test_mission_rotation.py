@@ -77,15 +77,15 @@ class MissionRotationTests(unittest.TestCase):
         self.pool_path = REPO_ROOT / "configs" / "missions" / "mission-pool.json"
         self.pool = rm.load_pool(self.pool_path)
 
-    def test_pool_has_ten_valid_unique_missions(self):
-        self.assertEqual(len(self.pool["missions"]), 10)
+    def test_pool_has_twenty_valid_unique_missions(self):
+        self.assertEqual(len(self.pool["missions"]), 20)
         ids = [m["id"] for m in self.pool["missions"]]
         self.assertEqual(len(ids), len(set(ids)))
 
-    def test_five_day_cycle_covers_all_ten_missions_without_duplicates(self):
+    def test_ten_day_cycle_covers_all_twenty_missions_without_duplicates(self):
         seen_base_ids = []
-        start = datetime.date(2026, 12, 14)
-        for day_offset in range(5):
+        start = datetime.date(2026, 12, 26)
+        for day_offset in range(10):
             day = start + datetime.timedelta(days=day_offset)
             selected = rm.select_active_missions(self.pool, day)
             self.assertEqual(len(selected), 2)
@@ -93,21 +93,30 @@ class MissionRotationTests(unittest.TestCase):
             for entry in selected:
                 self.assertTrue(entry["active_id"].endswith(day.strftime("_%Y%m%d")))
                 seen_base_ids.append(entry["id"])
-        self.assertEqual(len(seen_base_ids), 10)
-        self.assertEqual(len(set(seen_base_ids)), 10)
+        self.assertEqual(len(seen_base_ids), 20)
+        self.assertEqual(len(set(seen_base_ids)), 20)
 
-    def test_build_quests_yml_preserves_permanent_and_replaces_managed(self):
-        day1 = datetime.date(2026, 12, 14)
-        day2 = datetime.date(2026, 12, 15)
+    def test_build_quests_yml_preserves_permanent_and_replaces_managed_and_retired(self):
+        day1 = datetime.date(2026, 12, 26)
+        day2 = datetime.date(2026, 12, 27)
+        existing_with_retired = SAMPLE_EXISTING_QUESTS + (
+            "  ultima_guardia_20261225:\n"
+            "    name: <gold>old v2 active\n"
+            "    description: <gray>stale v2 quest\n"
+            "    repeatable: false\n"
+            "    objectives: {}\n"
+            "    reward: {}\n"
+        )
 
         out1 = rm.build_quests_yml(
-            SAMPLE_EXISTING_QUESTS, self.pool, rm.select_active_missions(self.pool, day1)
+            existing_with_retired, self.pool, rm.select_active_missions(self.pool, day1)
         )
         self.assertIn("  misiondia1:\n", out1)
         self.assertIn("  escudo:\n", out1)
         self.assertNotIn("  guardia_del_castillo:\n", out1)
-        self.assertIn("  guardia_del_castillo_20261214:\n", out1)
-        self.assertIn("  turno_en_la_mina_20261214:\n", out1)
+        self.assertNotIn("ultima_guardia_20261225", out1)
+        self.assertIn("  asalto_al_bastion_20261226:\n", out1)
+        self.assertIn("  fiebre_de_netherita_20261226:\n", out1)
         self.assertIn("DataVersion: 5023", out1)
 
         out2 = rm.build_quests_yml(
@@ -115,31 +124,31 @@ class MissionRotationTests(unittest.TestCase):
         )
         self.assertIn("  misiondia1:\n", out2)
         self.assertIn("  escudo:\n", out2)
-        self.assertNotIn("guardia_del_castillo_20261214", out2)
-        self.assertIn("  caza_de_esqueletos_20261215:\n", out2)
-        self.assertIn("  vena_de_hierro_20261215:\n", out2)
+        self.assertNotIn("asalto_al_bastion_20261226", out2)
+        self.assertIn("  camaras_del_viento_20261227:\n", out2)
+        self.assertIn("  infierno_de_fortaleza_20261227:\n", out2)
 
-        # Day 5 includes multi-objective ultima_guardia
-        day5 = datetime.date(2026, 12, 18)
-        out5 = rm.build_quests_yml(
-            out2, self.pool, rm.select_active_missions(self.pool, day5)
+        # Day 10 includes boss mission caida_del_wither and 3-objective amo_del_inframundo
+        day10 = datetime.date(2027, 1, 4)
+        out10 = rm.build_quests_yml(
+            out2, self.pool, rm.select_active_missions(self.pool, day10)
         )
-        self.assertIn("  piedra_del_portal_20261218:\n", out5)
-        self.assertIn("  ultima_guardia_20261218:\n", out5)
-        self.assertIn("      '2':\n", out5)
+        self.assertIn("  caida_del_wither_20270104:\n", out10)
+        self.assertIn("  amo_del_inframundo_20270104:\n", out10)
+        self.assertIn("      '3':\n", out10)
 
     def test_build_companion_config_updates_only_quests_block(self):
         companion_src = (
             REPO_ROOT / "oracle_companion" / "src" / "main" / "resources" / "config.yml"
         ).read_text(encoding="utf-8")
-        selected = rm.select_active_missions(self.pool, datetime.date(2026, 12, 14))
+        selected = rm.select_active_missions(self.pool, datetime.date(2026, 12, 26))
         updated = rm.build_companion_config_yml(companion_src, selected)
 
         self.assertIn("oracle-npc-id: 0", updated)
         self.assertIn('prefix: "<light_purple>[Oracle]</light_purple> <white>"', updated)
         self.assertNotIn("  guardia_del_castillo:\n", updated)
-        self.assertIn("  guardia_del_castillo_20261214:\n", updated)
-        self.assertIn("  turno_en_la_mina_20261214:\n", updated)
+        self.assertIn("  asalto_al_bastion_20261226:\n", updated)
+        self.assertIn("  fiebre_de_netherita_20261226:\n", updated)
 
     def test_cli_atomic_write_and_dry_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -158,7 +167,7 @@ class MissionRotationTests(unittest.TestCase):
                 "--pool", str(self.pool_path),
                 "--quests-yml", str(quests_file),
                 "--companion-config", str(companion_file),
-                "--date", "2026-12-14",
+                "--date", "2026-12-26",
                 "--dry-run",
             ])
             self.assertEqual(rc, 0)
@@ -168,11 +177,11 @@ class MissionRotationTests(unittest.TestCase):
                 "--pool", str(self.pool_path),
                 "--quests-yml", str(quests_file),
                 "--companion-config", str(companion_file),
-                "--date", "2026-12-14",
+                "--date", "2026-12-26",
             ])
             self.assertEqual(rc, 0)
-            self.assertIn("guardia_del_castillo_20261214:", quests_file.read_text(encoding="utf-8"))
-            self.assertIn("guardia_del_castillo_20261214:", companion_file.read_text(encoding="utf-8"))
+            self.assertIn("asalto_al_bastion_20261226:", quests_file.read_text(encoding="utf-8"))
+            self.assertIn("asalto_al_bastion_20261226:", companion_file.read_text(encoding="utf-8"))
 
     def test_validate_loopback_amp_url_rejects_non_loopback(self):
         with self.assertRaises(ValueError):

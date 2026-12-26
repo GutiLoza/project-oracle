@@ -14,8 +14,13 @@ MAX_LINE_BUFFER = 4_096
 LOG_PREFIX = re.compile(r"^\[[0-9]{2}:[0-9]{2}:[0-9]{2}\] \[Server thread/INFO\]: (?P<body>[^\r\n]+)$")
 JOIN_LINE = re.compile(r"^(?P<player>[A-Za-z0-9_]{1,16}) joined the game$")
 LEAVE_LINE = re.compile(r"^(?P<player>[A-Za-z0-9_]{1,16}) left the game$")
+ADVANCEMENT_TIERS = {
+    "made the advancement": "task",
+    "reached the goal": "goal",
+    "completed the challenge": "challenge",
+}
 ADVANCEMENT_LINE = re.compile(
-    r"^(?P<player>[A-Za-z0-9_]{1,16}) has (?:made the advancement|completed the challenge|reached the goal) "
+    r"^(?P<player>[A-Za-z0-9_]{1,16}) has (?P<verb>made the advancement|completed the challenge|reached the goal) "
     r"\[(?P<adv>[^\r\n\[\]]{1,64})\]$"
 )
 DEATH_LINE = re.compile(
@@ -77,7 +82,10 @@ def parse_vanilla_log_line(line, epoch_ms):
     if adv:
         title = " ".join(adv["adv"].replace("§", "").split())[:64]
         if title:
-            return PlayerEvent("advancement", adv["player"], epoch_ms, detail=title)
+            return PlayerEvent(
+                "advancement", adv["player"], epoch_ms,
+                detail=title, tier=ADVANCEMENT_TIERS[adv["verb"]],
+            )
     # Strip player-renamed weapon brackets ("[Custom Item]") before length check so
     # anvil-renamed items can never inject untrusted instructions into death context.
     sanitized_body = CUSTOM_ITEM_SUFFIX.sub("", body)

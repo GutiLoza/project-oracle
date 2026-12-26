@@ -171,7 +171,7 @@ def extract_preserved_quest_blocks(quests_yml: str, pool_base_ids: set[str], pre
 
 
 def build_quests_yml(existing_quests_yml: str, pool: dict, selected: list[dict]) -> str:
-    pool_base_ids = {m["id"] for m in pool["missions"]}
+    pool_base_ids = {m["id"] for m in pool["missions"]} | set(pool.get("retired_quest_ids") or [])
     preserve_ids = set(pool.get("preserve_quest_ids") or [])
     data_version = int(pool.get("item_data_version", 5023))
 

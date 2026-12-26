@@ -17,7 +17,7 @@ from .conversation import RecentConversations, RoomChatBuffer
 from .engine import MAX_PENDING
 from .inference import Inference, InferenceError
 from .knowledge import FactIndex, load_server_lore
-from .player_events import PlayerEvent, RecentPlayerEvents
+from .player_events import PlayerEvent, RecentPlayerEvents, TOUGH_ADVANCEMENT_TIERS
 from .roster import PlayerRoster
 from .routing import addressed_question, detect_language, explicit_item_question, mentioned_question
 from .server_log import ServerLogTailer
@@ -31,6 +31,8 @@ ONLINE_COUNT_TTL_S = 5
 ONLINE_COUNT_QUERY_S = 1
 INDIRECT_COOLDOWN_S = 5.0
 NPC_INTERACT_COOLDOWN_S = 8.0
+EVENT_REACTION_PLAYER_COOLDOWN_S = 60.0
+EVENT_REACTION_GLOBAL_COOLDOWN_S = 20.0
 MAX_PLAYERS = 14
 
 
@@ -92,7 +94,9 @@ def report(**event):
 async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_context=False,
                         online_count_source=None, player_event_types=None, conversation_context=False,
                         conversation_ttl_s=None, server_log_path=None, mention_anywhere=False, room_chat=False,
-                        roster_paths=(), server_lore_path=None):
+                        roster_paths=(), server_lore_path=None, event_reactions=False,
+                        event_reaction_player_cooldown_s=EVENT_REACTION_PLAYER_COOLDOWN_S,
+                        event_reaction_global_cooldown_s=EVENT_REACTION_GLOBAL_COOLDOWN_S):
     """Drain the backlog and serve fresh chat with an optional online count source."""
     loop = asyncio.get_running_loop()
     session_started = loop.time()
@@ -119,6 +123,8 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
     outbox = asyncio.Queue(maxsize=OUTBOX_LIMIT)
     repair_items = {}
     npc_interacted_at = {}
+    event_reacted_at = {}
+    last_event_reaction_at = -event_reaction_global_cooldown_s
     last_indirect_at = -INDIRECT_COOLDOWN_S
 
     def send(player, text, deadline, prompt=None, *, count_language=None):
@@ -164,6 +170,16 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
                         repair_items.pop(player_key)
             emit(event="bridge_reply_acknowledged")
 
+    def player_language(player_key, room_snapshot, now):
+        for speaker, line in reversed(room_snapshot):
+            if speaker.casefold() == player_key:
+                return detect_language(line)
+        if recent_conversations is not None:
+            slot = recent_conversations.slots.get(player_key)
+            if slot is not None and slot.expires > now and slot.exchanges:
+                return detect_language(slot.exchanges[-1].question)
+        return "es"
+
     adapter = AmpAdapter(inference, None, emit, send_reply=send, public_chat=True,
                          send_tracked_reply=send if repair_context or conversation_context else None,
                          send_online_count=send_online_count if online_count_source is not None else None,
@@ -191,16 +207,7 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
                                 emit(event="bridge_request_not_admitted")
                                 continue
                             room_snapshot = room_buffer.snapshot(now) if room_buffer is not None else ()
-                            click_lang = "es"
-                            for speaker, line in reversed(room_snapshot):
-                                if speaker.casefold() == player_key:
-                                    click_lang = detect_language(line)
-                                    break
-                            else:
-                                if recent_conversations is not None:
-                                    slot = recent_conversations.slots.get(player_key)
-                                    if slot is not None and slot.expires > now and slot.exchanges:
-                                        click_lang = detect_language(slot.exchanges[-1].question)
+                            click_lang = player_language(player_key, room_snapshot, now)
                             if adapter.submit_npc_interact(
                                 log_event.player, log_event.epoch_ms,
                                 language=click_lang, room_chat=room_snapshot,
@@ -212,6 +219,37 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
                                 emit(event="bridge_npc_interact_admitted", language=click_lang)
                         else:
                             recent_events.record(log_event, log_now_ms)
+                            is_reactable = (
+                                log_event.kind == "death"
+                                or (log_event.kind == "advancement" and log_event.tier in TOUGH_ADVANCEMENT_TIERS)
+                            )
+                            if event_reactions and is_reactable:
+                                now = loop.time()
+                                player_key = log_event.player.casefold()
+                                last_player = event_reacted_at.get(player_key)
+                                if (
+                                    now - last_event_reaction_at < event_reaction_global_cooldown_s
+                                    or (last_player is not None and now - last_player < event_reaction_player_cooldown_s)
+                                ):
+                                    emit(event="bridge_event_reaction_cooldown", kind=log_event.kind)
+                                    continue
+                                if outbox.qsize() >= OUTBOX_LIMIT - 2 * MAX_PENDING:
+                                    emit(event="bridge_request_not_admitted")
+                                    continue
+                                room_snapshot = room_buffer.snapshot(now) if room_buffer is not None else ()
+                                react_lang = player_language(player_key, room_snapshot, now)
+                                if adapter.submit_event_reaction(log_event, language=react_lang):
+                                    event_reacted_at.pop(player_key, None)
+                                    if len(event_reacted_at) >= MAX_PLAYERS:
+                                        event_reacted_at.pop(next(iter(event_reacted_at)))
+                                    event_reacted_at[player_key] = now
+                                    last_event_reaction_at = now
+                                    emit(
+                                        event="bridge_event_reaction_admitted",
+                                        kind=log_event.kind,
+                                        tier=log_event.tier,
+                                        language=react_lang,
+                                    )
                 except (OSError, ValueError):
                     emit(event="bridge_server_log_unavailable")
             async for event in client.events(**event_options):
@@ -265,6 +303,10 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
                 player: clicked for player, clicked in npc_interacted_at.items()
                 if now - clicked < NPC_INTERACT_COOLDOWN_S
             }
+            event_reacted_at = {
+                player: reacted for player, reacted in event_reacted_at.items()
+                if now - reacted < event_reaction_player_cooldown_s
+            }
             if recent_events is not None:
                 recent_events.expire(int(time.time() * 1000))
             if recent_conversations is not None:
@@ -282,7 +324,8 @@ async def serve_session(client, inference, emit, *, poll_s=POLL_S, repair_contex
 async def run_bridge(client, inference, username, password, emit, *, reconnect_s=1.0, poll_s=POLL_S,
                      repair_context=False, online_count_source=None, online_count=False, player_event_types=None,
                      conversation_context=False, conversation_ttl_s=None, server_log_path=None,
-                     mention_anywhere=False, room_chat=False, roster_paths=(), server_lore_path=None):
+                     mention_anywhere=False, room_chat=False, roster_paths=(), server_lore_path=None,
+                     event_reactions=False):
     """Reconnect without replaying console history or in-flight sends."""
     delay = reconnect_s
     loop = asyncio.get_running_loop()
@@ -316,7 +359,7 @@ async def run_bridge(client, inference, username, password, emit, *, reconnect_s
                                 conversation_context=conversation_context, conversation_ttl_s=conversation_ttl_s,
                                 server_log_path=server_log_path, mention_anywhere=mention_anywhere,
                                 room_chat=room_chat, roster_paths=roster_paths,
-                                server_lore_path=server_lore_path)
+                                server_lore_path=server_lore_path, event_reactions=event_reactions)
         except (AmpError, InferenceError, OSError, asyncio.TimeoutError) as error:
             if stage == "amp_login" and isinstance(error, AmpError) and str(error) in {
                 "amp_login_failed", "amp_auth_or_permission", "amp_request_rejected",
@@ -359,6 +402,8 @@ def main():
                         help="reply whenever Oracle's name is mentioned in chat (default: enabled)")
     parser.add_argument("--room-chat", action=argparse.BooleanOptionalAction, default=True,
                         help="keep a tiny RAM-only buffer of recent public chat for context (default: enabled)")
+    parser.add_argument("--event-reactions", action=argparse.BooleanOptionalAction, default=True,
+                        help="react in character to player deaths and tough advancements from --server-log (default: enabled)")
     args = parser.parse_args()
     if args.conversation_ttl is not None and not 60 <= args.conversation_ttl <= 900:
         report(event="bridge_configuration_invalid", stage="arguments", error="ValueError")
@@ -410,7 +455,8 @@ def main():
                              mention_anywhere=args.mention_anywhere,
                              room_chat=args.room_chat,
                              roster_paths=tuple(args.roster_file),
-                             server_lore_path=args.server_lore)
+                             server_lore_path=args.server_lore,
+                             event_reactions=args.event_reactions)
         except asyncio.CancelledError:
             return 0
         except AmpError as error:

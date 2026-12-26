@@ -29,12 +29,16 @@ UNCERTAINTY = {
 }
 
 
+TOUGH_ADVANCEMENT_TIERS = frozenset({"challenge", "goal"})
+
+
 @dataclass(frozen=True)
 class PlayerEvent:
     kind: str
     player: str
     epoch_ms: int
     detail: str = ""
+    tier: str = ""
 
 
 @dataclass(frozen=True)

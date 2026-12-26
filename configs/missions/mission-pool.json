@@ -1,314 +1,666 @@
 {
-  "version": 2,
+  "version": 3,
   "timezone": "America/New_York",
   "active_count": 2,
   "cycle_days": 1,
-  "epoch_date": "2026-12-14",
+  "epoch_date": "2026-12-26",
   "item_data_version": 5023,
   "preserve_quest_ids": [
     "misiondia1",
     "escudo"
   ],
+  "retired_quest_ids": [
+    "guardia_del_castillo",
+    "turno_en_la_mina",
+    "caza_de_esqueletos",
+    "vena_de_hierro",
+    "cuidado_con_la_polvora",
+    "forja_dorada",
+    "cazador_de_sombras",
+    "forja_de_expedicion",
+    "piedra_del_portal",
+    "ultima_guardia"
+  ],
   "missions": [
     {
-      "id": "guardia_del_castillo",
-      "name": "<gold>Guardia del castillo",
-      "description": "<gray>Día 1: Derrotá a diez zombis y recibí cuatro lingotes de hierro, ocho de carbón y seis filetes. Una vez por ciclo.",
+      "id": "asalto_al_bastion",
+      "name": "<gold>Asalto al bastión",
+      "description": "<gray>Día 1: Derrotá a seis piglins brutos y veinticinco piglins y recibí tres fragmentos de netherita, seis diamantes y tres manzanas doradas. Una vez por ciclo.",
       "objectives": [
         {
           "type": "KILL",
-          "target": "zombie",
-          "amount": 10
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 4
+          "target": "piglin_brute",
+          "amount": 6
         },
-        {
-          "id": "minecraft:coal",
-          "count": 8
-        },
-        {
-          "id": "minecraft:cooked_beef",
-          "count": 6
-        }
-      ],
-      "oracle_accepted": "Día uno de preparación. Derrotá a diez zombis para despejar los alrededores.",
-      "oracle_completed": "Buen arranque. Ahí van cuatro lingotes de hierro, ocho de carbón y seis filetes."
-    },
-    {
-      "id": "turno_en_la_mina",
-      "name": "<gold>Turno en la mina",
-      "description": "<gray>Día 1: Picá veinticuatro menas de carbón y recibí cuatro lingotes de hierro, dieciséis antorchas y ocho panes. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "MINE",
-          "target": "coal_ore",
-          "amount": 24
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:iron_ingot",
-          "count": 4
-        },
-        {
-          "id": "minecraft:torch",
-          "count": 16
-        },
-        {
-          "id": "minecraft:bread",
-          "count": 8
-        }
-      ],
-      "oracle_accepted": "Vamos a necesitar combustible y luz. Picá veinticuatro menas de carbón.",
-      "oracle_completed": "Buen turno de mina. Ahí tenés cuatro lingotes de hierro, dieciséis antorchas y ocho panes."
-    },
-    {
-      "id": "caza_de_esqueletos",
-      "name": "<gold>Caza de esqueletos",
-      "description": "<gray>Día 2: Derrotá a diez esqueletos y recibí seis lingotes de hierro, veinticuatro flechas y una manzana dorada. Una vez por ciclo.",
-      "objectives": [
         {
           "type": "KILL",
-          "target": "skeleton",
-          "amount": 10
+          "target": "piglin",
+          "amount": 25
         }
       ],
       "rewards": [
         {
-          "id": "minecraft:iron_ingot",
-          "count": 6
+          "id": "minecraft:netherite_scrap",
+          "count": 3
         },
         {
-          "id": "minecraft:arrow",
-          "count": 24
+          "id": "minecraft:diamond",
+          "count": 6
         },
         {
           "id": "minecraft:golden_apple",
-          "count": 1
+          "count": 3
         }
       ],
-      "oracle_accepted": "Hoy sube la apuesta. Derrotá a diez esqueletos y te equipás mejor.",
-      "oracle_completed": "Excelente puntería. Ahí van seis lingotes de hierro, veinticuatro flechas y una manzana dorada."
+      "oracle_accepted": "¿Tienen armadura de tope? Demuéstrenlo limpiando un bastión: seis piglins brutos y veinticinco piglins.",
+      "oracle_completed": "Bastión arrasado. Ahí van tres fragmentos de netherita, seis diamantes y tres manzanas doradas."
     },
     {
-      "id": "vena_de_hierro",
-      "name": "<gold>Vena de hierro",
-      "description": "<gray>Día 2: Picá dieciséis menas de hierro y recibí seis lingotes de hierro, cuatro de oro y ocho filetes. Una vez por ciclo.",
+      "id": "fiebre_de_netherita",
+      "name": "<gold>Fiebre de netherita",
+      "description": "<gray>Día 1: Picá doce escombros ancestrales en las profundidades del Nether y recibí un lingote de netherita, ocho diamantes y treinta y dos frascos de experiencia. Una vez por ciclo.",
       "objectives": [
         {
           "type": "MINE",
-          "target": "iron_ore",
+          "target": "ancient_debris",
+          "amount": 12
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_ingot",
+          "count": 1
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:experience_bottle",
+          "count": 32
+        }
+      ],
+      "oracle_accepted": "Doce escombros ancestrales no salen solos. Bajá a capa quince y cuidado con los bolsillos de lava.",
+      "oracle_completed": "Minería de élite. Ahí tenés un lingote de netherita, ocho diamantes y treinta y dos frascos de experiencia."
+    },
+    {
+      "id": "camaras_del_viento",
+      "name": "<gold>Cámaras del viento",
+      "description": "<gray>Día 2: Derrotá a dieciséis breezes en cámaras de desafío y recibí seis diamantes, ocho varas de breeze y tres manzanas doradas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "breeze",
           "amount": 16
         }
       ],
       "rewards": [
         {
-          "id": "minecraft:iron_ingot",
+          "id": "minecraft:diamond",
           "count": 6
         },
         {
-          "id": "minecraft:gold_ingot",
-          "count": 4
-        },
-        {
-          "id": "minecraft:cooked_beef",
-          "count": 8
-        }
-      ],
-      "oracle_accepted": "El hierro nunca sobra antes del Nether. Picá dieciséis menas de hierro.",
-      "oracle_completed": "Gran cosecha. Ahí tenés seis lingotes de hierro, cuatro de oro y ocho filetes."
-    },
-    {
-      "id": "cuidado_con_la_polvora",
-      "name": "<gold>Cuidado con la pólvora",
-      "description": "<gray>Día 3: Derrotá a seis creepers y recibí un diamante, ocho lingotes de hierro y una manzana dorada. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "KILL",
-          "target": "creeper",
-          "amount": 6
-        }
-      ],
-      "rewards": [
-        {
-          "id": "minecraft:diamond",
-          "count": 1
-        },
-        {
-          "id": "minecraft:iron_ingot",
+          "id": "minecraft:breeze_rod",
           "count": 8
         },
         {
           "id": "minecraft:golden_apple",
-          "count": 1
+          "count": 3
         }
       ],
-      "oracle_accepted": "Seis creepers sin que vuelen el castillo. El botín ya trae diamante.",
-      "oracle_completed": "Todo en pie. Ahí van un diamante, ocho lingotes de hierro y una manzana dorada."
+      "oracle_accepted": "Hora de bajar a las cámaras de desafío. Derrotá a dieciséis breezes sin salir volando.",
+      "oracle_completed": "Dominaste el viento. Ahí van seis diamantes, ocho varas de breeze y tres manzanas doradas."
     },
     {
-      "id": "forja_dorada",
-      "name": "<gold>Forja dorada",
-      "description": "<gray>Día 3: Crafteá una manzana dorada y recibí dos diamantes, seis lingotes de oro y una manzana dorada extra. Una vez por ciclo.",
+      "id": "infierno_de_fortaleza",
+      "name": "<gold>Infierno de fortaleza",
+      "description": "<gray>Día 2: Derrotá a veinticinco blazes y veinte esqueletos wither y recibí dos fragmentos de netherita, seis diamantes y tres manzanas doradas. Una vez por ciclo.",
       "objectives": [
         {
-          "type": "CRAFT",
-          "target": "golden_apple",
-          "amount": 1
+          "type": "KILL",
+          "target": "blaze",
+          "amount": 25
+        },
+        {
+          "type": "KILL",
+          "target": "wither_skeleton",
+          "amount": 20
         }
       ],
       "rewards": [
         {
-          "id": "minecraft:diamond",
+          "id": "minecraft:netherite_scrap",
           "count": 2
         },
         {
-          "id": "minecraft:gold_ingot",
+          "id": "minecraft:diamond",
           "count": 6
         },
         {
           "id": "minecraft:golden_apple",
-          "count": 1
+          "count": 3
         }
       ],
-      "oracle_accepted": "El oro te va a salvar en el Nether. Crafteá una manzana dorada y te duplico la apuesta.",
-      "oracle_completed": "Bien pensado. Ahí van dos diamantes, seis lingotes de oro y una manzana dorada extra."
+      "oracle_accepted": "Veinticinco blazes y veinte esqueletos wither. Ni con buena armadura te podés confiar allá adentro.",
+      "oracle_completed": "No quedó nada en pie en esa fortaleza. Ahí tenés dos fragmentos de netherita, seis diamantes y tres manzanas doradas."
     },
     {
-      "id": "cazador_de_sombras",
-      "name": "<gold>Cazador de sombras",
-      "description": "<gray>Día 4: Derrotá a tres endermen y recibí dos diamantes, dos manzanas doradas y doce filetes. Una vez por ciclo.",
+      "id": "asedio_abismal",
+      "name": "<gold>Asedio abismal",
+      "description": "<gray>Día 3: Conquistá un monumento oceánico derrotando a tres guardianes ancianos y veinticinco guardianes y recibí ocho esponjas, ocho diamantes y un corazón del mar. Una vez por ciclo.",
       "objectives": [
         {
           "type": "KILL",
-          "target": "enderman",
+          "target": "elder_guardian",
           "amount": 3
+        },
+        {
+          "type": "KILL",
+          "target": "guardian",
+          "amount": 25
         }
       ],
       "rewards": [
         {
-          "id": "minecraft:diamond",
-          "count": 2
+          "id": "minecraft:sponge",
+          "count": 8
         },
-        {
-          "id": "minecraft:golden_apple",
-          "count": 2
-        },
-        {
-          "id": "minecraft:cooked_beef",
-          "count": 12
-        }
-      ],
-      "oracle_accepted": "Cuidado con mirarles a los ojos. Derrotá a tres endermen.",
-      "oracle_completed": "Impresionante. Ahí tenés dos diamantes, dos manzanas doradas y doce filetes."
-    },
-    {
-      "id": "forja_de_expedicion",
-      "name": "<gold>Forja de expedición",
-      "description": "<gray>Día 4: Crafteá una armadura completa de hierro y recibí dos diamantes, cuatro bloques de obsidiana y una manzana dorada. Una vez por ciclo.",
-      "objectives": [
-        {
-          "type": "CRAFT",
-          "target": "iron_helmet",
-          "amount": 1
-        },
-        {
-          "type": "CRAFT",
-          "target": "iron_chestplate",
-          "amount": 1
-        },
-        {
-          "type": "CRAFT",
-          "target": "iron_leggings",
-          "amount": 1
-        },
-        {
-          "type": "CRAFT",
-          "target": "iron_boots",
-          "amount": 1
-        }
-      ],
-      "rewards": [
         {
           "id": "minecraft:diamond",
-          "count": 2
+          "count": 8
         },
         {
-          "id": "minecraft:obsidian",
-          "count": 4
-        },
-        {
-          "id": "minecraft:golden_apple",
+          "id": "minecraft:heart_of_the_sea",
           "count": 1
         }
       ],
-      "oracle_accepted": "Nadie entra al Nether sin armadura. Crafteá un set completo de hierro.",
-      "oracle_completed": "Así me gusta. Ahí van dos diamantes, cuatro de obsidiana y una manzana dorada."
+      "oracle_accepted": "Al agua: tres guardianes ancianos y veinticinco guardianes bajo fatiga minera. Llevá pociones.",
+      "oracle_completed": "Monumento conquistado. Ahí van ocho esponjas, ocho diamantes y un corazón del mar."
     },
     {
-      "id": "piedra_del_portal",
-      "name": "<gold>Piedra del portal",
-      "description": "<gray>Día 5: Picá seis bloques de obsidiana y recibí tres diamantes, tres manzanas doradas y dieciséis filetes. Una vez por ciclo.",
+      "id": "veta_de_cuarzo_profundo",
+      "name": "<gold>Veta de cuarzo profundo",
+      "description": "<gray>Día 3: Picá ciento veintiocho menas de cuarzo y sesenta y cuatro menas de oro del Nether y recibí dos fragmentos de netherita, seis diamantes y cuarenta y ocho frascos de experiencia. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "nether_quartz_ore",
+          "amount": 128
+        },
+        {
+          "type": "MINE",
+          "target": "nether_gold_ore",
+          "amount": 64
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 6
+        },
+        {
+          "id": "minecraft:experience_bottle",
+          "count": 48
+        }
+      ],
+      "oracle_accepted": "Tres stacks de menas del Nether: ciento veintiocho de cuarzo y sesenta y cuatro de oro con los piglins encima.",
+      "oracle_completed": "Jornada brutal en el Nether. Ahí tenés dos fragmentos de netherita, seis diamantes y cuarenta y ocho frascos de experiencia."
+    },
+    {
+      "id": "rompe_invasiones",
+      "name": "<gold>Rompe invasiones",
+      "description": "<gray>Día 4: Enfrentá una invasión derrotando a tres evocadores, tres devastadores y quince vindicadores y recibí un tótem de la inmortalidad, ocho diamantes y dieciséis esmeraldas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "evoker",
+          "amount": 3
+        },
+        {
+          "type": "KILL",
+          "target": "ravager",
+          "amount": 3
+        },
+        {
+          "type": "KILL",
+          "target": "vindicator",
+          "amount": 15
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:totem_of_undying",
+          "count": 1
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:emerald",
+          "count": 16
+        }
+      ],
+      "oracle_accepted": "Descorchá una botella ominosa: tres evocadores, tres devastadores y quince vindicadores.",
+      "oracle_completed": "Defensa impecable. Ahí van un tótem de la inmortalidad, ocho diamantes y dieciséis esmeraldas."
+    },
+    {
+      "id": "delta_de_basalto",
+      "name": "<gold>Delta de basalto",
+      "description": "<gray>Día 4: Derrotá a doce ghasts y treinta y cinco cubos de magma y recibí dos fragmentos de netherita, seis diamantes y cuatro lágrimas de ghast. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "ghast",
+          "amount": 12
+        },
+        {
+          "type": "KILL",
+          "target": "magma_cube",
+          "amount": 35
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 6
+        },
+        {
+          "id": "minecraft:ghast_tear",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "Doce ghasts y treinta y cinco cubos de magma entre lava y basalto. Un paso en falso y sos ceniza.",
+      "oracle_completed": "Sobreviviste al peor terreno del Nether. Ahí tenés dos fragmentos de netherita, seis diamantes y cuatro lágrimas de ghast."
+    },
+    {
+      "id": "silencio_en_lo_profundo",
+      "name": "<gold>Silencio en lo profundo",
+      "description": "<gray>Día 5: Despertá y derrotá a un Warden en la oscuridad profunda y recibí una manzana dorada encantada, un lingote de netherita y ocho diamantes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "warden",
+          "amount": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:enchanted_golden_apple",
+          "count": 1
+        },
+        {
+          "id": "minecraft:netherite_ingot",
+          "count": 1
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        }
+      ],
+      "oracle_accepted": "Ni la mejor armadura frena su rugido sónico. Bajá a la oscuridad profunda y derrotá a un Warden.",
+      "oracle_completed": "Leyenda absoluta. Ahí van una manzana dorada encantada, un lingote de netherita y ocho diamantes."
+    },
+    {
+      "id": "abismo_de_diamante",
+      "name": "<gold>Abismo de diamante",
+      "description": "<gray>Día 5: Picá treinta y dos menas de diamante de pizarra profunda y recibí dos fragmentos de netherita, ocho diamantes y cuarenta y ocho frascos de experiencia. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "deepslate_diamond_ore",
+          "amount": 32
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:experience_bottle",
+          "count": 48
+        }
+      ],
+      "oracle_accepted": "Treinta y dos menas de diamante en pizarra profunda. Vas a estar un buen rato cerca de la bedrock.",
+      "oracle_completed": "Bolsa llena desde el fondo del mundo. Ahí tenés dos fragmentos de netherita, ocho diamantes y cuarenta y ocho frascos de experiencia."
+    },
+    {
+      "id": "caceria_carmesi",
+      "name": "<gold>Cacería carmesí",
+      "description": "<gray>Día 6: Derrotá a veinticinco hoglins y treinta piglins zombificados y recibí dos fragmentos de netherita, seis diamantes y cuatro manzanas doradas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "hoglin",
+          "amount": 25
+        },
+        {
+          "type": "KILL",
+          "target": "zombified_piglin",
+          "amount": 30
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 6
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "Provocá a la horda: veinticinco hoglins y treinta piglins zombificados. Que no te acorralen.",
+      "oracle_completed": "Saliste entero de la estampida. Ahí van dos fragmentos de netherita, seis diamantes y cuatro manzanas doradas."
+    },
+    {
+      "id": "forja_de_netherita",
+      "name": "<gold>Forja de netherita",
+      "description": "<gray>Día 6: Duplicá dos plantillas de mejora de netherita y crafteá un lingote de netherita y recibí un lingote de netherita, ocho diamantes y tres manzanas doradas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "netherite_upgrade_smithing_template",
+          "amount": 2
+        },
+        {
+          "type": "CRAFT",
+          "target": "netherite_ingot",
+          "amount": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_ingot",
+          "count": 1
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 3
+        }
+      ],
+      "oracle_accepted": "Herrería de alto costo: duplicá dos plantillas de netherita y fundí un lingote nuevo.",
+      "oracle_completed": "Maestro herrero del Nether. Ahí tenés un lingote de netherita, ocho diamantes y tres manzanas doradas."
+    },
+    {
+      "id": "cazador_de_calaveras",
+      "name": "<gold>Cazador de calaveras",
+      "description": "<gray>Día 7: Derrotá a cuarenta esqueletos wither en fortalezas del Nether y recibí tres fragmentos de netherita, ocho diamantes y cuatro manzanas doradas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "wither_skeleton",
+          "amount": 40
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 3
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:golden_apple",
+          "count": 4
+        }
+      ],
+      "oracle_accepted": "Cuarenta esqueletos wither. Si tenés Saqueo III, hoy salís con calaveras para invocar problemas.",
+      "oracle_completed": "Terror de la fortaleza. Ahí van tres fragmentos de netherita, ocho diamantes y cuatro manzanas doradas."
+    },
+    {
+      "id": "cantera_de_obsidiana",
+      "name": "<gold>Cantera de obsidiana",
+      "description": "<gray>Día 7: Picá un stack completo de sesenta y cuatro bloques de obsidiana y recibí dos fragmentos de netherita, seis diamantes y ocho bloques de obsidiana llorosa. Una vez por ciclo.",
       "objectives": [
         {
           "type": "MINE",
           "target": "obsidian",
-          "amount": 6
+          "amount": 64
         }
       ],
       "rewards": [
         {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
           "id": "minecraft:diamond",
-          "count": 3
+          "count": 6
         },
         {
-          "id": "minecraft:golden_apple",
-          "count": 3
-        },
-        {
-          "id": "minecraft:cooked_beef",
-          "count": 16
+          "id": "minecraft:crying_obsidian",
+          "count": 8
         }
       ],
-      "oracle_accepted": "Mañana abren el Nether. Picá seis bloques de obsidiana para el portal.",
-      "oracle_completed": "El portal casi está listo. Ahí van tres diamantes, tres manzanas doradas y dieciséis filetes."
+      "oracle_accepted": "Sesenta y cuatro bloques de obsidiana a puro pico. Espero que tengas Eficiencia V.",
+      "oracle_completed": "Paciencia de titanio. Ahí tenés dos fragmentos de netherita, seis diamantes y ocho obsidianas llorosas."
     },
     {
-      "id": "ultima_guardia",
-      "name": "<gold>Última guardia",
-      "description": "<gray>Día 5: Derrotá a quince zombis y diez esqueletos y recibí tres diamantes, ocho lingotes de oro y dos manzanas doradas. Una vez por ciclo.",
+      "id": "sombras_distorsionadas",
+      "name": "<gold>Sombras distorsionadas",
+      "description": "<gray>Día 8: Derrotá a treinta endermen y diez ghasts y recibí dos fragmentos de netherita, ocho diamantes y doce perlas de ender. Una vez por ciclo.",
       "objectives": [
         {
           "type": "KILL",
-          "target": "zombie",
-          "amount": 15
+          "target": "enderman",
+          "amount": 30
         },
         {
           "type": "KILL",
-          "target": "skeleton",
+          "target": "ghast",
           "amount": 10
         }
       ],
       "rewards": [
         {
-          "id": "minecraft:diamond",
-          "count": 3
+          "id": "minecraft:netherite_scrap",
+          "count": 2
         },
         {
-          "id": "minecraft:gold_ingot",
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:ender_pearl",
+          "count": 12
+        }
+      ],
+      "oracle_accepted": "Treinta endermen y diez ghasts. Mirá a todos a los ojos y esquivá las bolas de fuego.",
+      "oracle_completed": "Ni las sombras ni el cielo te frenaron. Ahí van dos fragmentos de netherita, ocho diamantes y doce perlas de ender."
+    },
+    {
+      "id": "arsenal_del_portal",
+      "name": "<gold>Arsenal del portal",
+      "description": "<gray>Día 8: Crafteá dieciséis ojos de ender y dos cofres de ender y recibí dos fragmentos de netherita, ocho diamantes y cuatro manzanas doradas. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "ender_eye",
+          "amount": 16
+        },
+        {
+          "type": "CRAFT",
+          "target": "ender_chest",
+          "amount": 2
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
+          "id": "minecraft:diamond",
           "count": 8
         },
         {
           "id": "minecraft:golden_apple",
-          "count": 2
+          "count": 4
         }
       ],
-      "oracle_accepted": "Última prueba antes del Nether: quince zombis y diez esqueletos.",
-      "oracle_completed": "Están listos para mañana. Ahí tenés tres diamantes, ocho lingotes de oro y dos manzanas doradas."
+      "oracle_accepted": "Logística interdimensional: crafteá dieciséis ojos de ender y dos cofres de ender.",
+      "oracle_completed": "Equipado para cualquier dimensión. Ahí tenés dos fragmentos de netherita, ocho diamantes y cuatro manzanas doradas."
+    },
+    {
+      "id": "noche_sin_tregua",
+      "name": "<gold>Noche sin tregua",
+      "description": "<gray>Día 9: Derrotá a treinta creepers, treinta esqueletos y diez brujas y recibí tres fragmentos de netherita, ocho diamantes y cuarenta y ocho cohetes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "creeper",
+          "amount": 30
+        },
+        {
+          "type": "KILL",
+          "target": "skeleton",
+          "amount": 30
+        },
+        {
+          "type": "KILL",
+          "target": "witch",
+          "amount": 10
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 3
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:firework_rocket",
+          "count": 48
+        }
+      ],
+      "oracle_accepted": "Prohibido dormir esta noche: treinta creepers, treinta esqueletos y diez brujas.",
+      "oracle_completed": "Limpieza nocturna total. Ahí van tres fragmentos de netherita, ocho diamantes y cuarenta y ocho cohetes."
+    },
+    {
+      "id": "tesoro_dorado",
+      "name": "<gold>Tesoro dorado",
+      "description": "<gray>Día 9: Crafteá diez manzanas doradas y dos yunques y recibí dos fragmentos de netherita, ocho diamantes y cuarenta y ocho frascos de experiencia. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "CRAFT",
+          "target": "golden_apple",
+          "amount": 10
+        },
+        {
+          "type": "CRAFT",
+          "target": "anvil",
+          "amount": 2
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:netherite_scrap",
+          "count": 2
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        },
+        {
+          "id": "minecraft:experience_bottle",
+          "count": 48
+        }
+      ],
+      "oracle_accepted": "Ochenta lingotes de oro y más de sesenta de hierro: crafteá diez manzanas doradas y dos yunques.",
+      "oracle_completed": "Reserva de guerra lista. Ahí tenés dos fragmentos de netherita, ocho diamantes y cuarenta y ocho frascos de experiencia."
+    },
+    {
+      "id": "caida_del_wither",
+      "name": "<gold>Caída del Wither",
+      "description": "<gray>Día 10: Invocá y derrotá a un Wither y recibí una manzana dorada encantada, un lingote de netherita y diez diamantes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "KILL",
+          "target": "wither",
+          "amount": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:enchanted_golden_apple",
+          "count": 1
+        },
+        {
+          "id": "minecraft:netherite_ingot",
+          "count": 1
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 10
+        }
+      ],
+      "oracle_accepted": "Tres calaveras, arena de almas y lejos del castillo, por favor. Invocá y derrotá al Wither.",
+      "oracle_completed": "Cayó el jefe y encima te quedás la estrella. Ahí van una manzana dorada encantada, un lingote de netherita y diez diamantes."
+    },
+    {
+      "id": "amo_del_inframundo",
+      "name": "<gold>Amo del inframundo",
+      "description": "<gray>Día 10: Picá dieciséis escombros ancestrales y derrotá a veinte blazes y veinticinco esqueletos wither y recibí una manzana dorada encantada, un lingote de netherita y ocho diamantes. Una vez por ciclo.",
+      "objectives": [
+        {
+          "type": "MINE",
+          "target": "ancient_debris",
+          "amount": 16
+        },
+        {
+          "type": "KILL",
+          "target": "blaze",
+          "amount": 20
+        },
+        {
+          "type": "KILL",
+          "target": "wither_skeleton",
+          "amount": 25
+        }
+      ],
+      "rewards": [
+        {
+          "id": "minecraft:enchanted_golden_apple",
+          "count": 1
+        },
+        {
+          "id": "minecraft:netherite_ingot",
+          "count": 1
+        },
+        {
+          "id": "minecraft:diamond",
+          "count": 8
+        }
+      ],
+      "oracle_accepted": "El desafío definitivo del ciclo: dieciséis escombros ancestrales, veinte blazes y veinticinco esqueletos wither.",
+      "oracle_completed": "El Nether ya te pertenece. Ahí tenés una manzana dorada encantada, un lingote de netherita y ocho diamantes."
     }
   ]
 }

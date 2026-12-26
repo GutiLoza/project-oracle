@@ -226,6 +226,64 @@ class AmpAdapter:
             self.recent[fingerprint] = deadline
         return admitted
 
+    def submit_event_reaction(self, event, *, language="es"):
+        if self.oracle.closed or not isinstance(event, PlayerEvent):
+            return False
+        if not isinstance(event.player, str) or not PLAYER_NAME.fullmatch(event.player):
+            return False
+        if event.kind == "death":
+            reaction = "death"
+        elif event.kind == "advancement" and event.tier in ("challenge", "goal"):
+            reaction = f"advancement_{event.tier}"
+        else:
+            return False
+        received = asyncio.get_running_loop().time()
+        now_ms = self.wall_clock() * 1000
+        age = (now_ms - event.epoch_ms) / 1000
+        if event.epoch_ms < self.started_ms or not 0 <= age < self.oracle.deadline_s:
+            self.report(event="amp_timestamp_rejected")
+            return False
+        lang = "en" if language == "en" else "es"
+        self.recent = {key: end for key, end in self.recent.items() if end > received}
+        fields = json.dumps(["event_reaction", reaction, event.player.casefold(), event.epoch_ms, event.detail])
+        fingerprint = hashlib.blake2s(fields.encode()).digest()
+        if fingerprint in self.recent:
+            self.report(event="amp_duplicate")
+            return False
+        if len(self.recent) >= MAX_RECENT_EVENTS:
+            self.report(event="amp_replay_buffer_full")
+            return False
+        started = received - age
+        deadline = started + self.oracle.deadline_s
+        if reaction == "death":
+            cause = f" ({event.detail})" if event.detail else ""
+            if lang == "es":
+                fact = f"Evento verificado del servidor: {event.player} murió{cause}."
+                trigger = f"{event.player} acaba de morir{cause}."
+            else:
+                fact = f"Verified server event: {event.player} died{cause}."
+                trigger = f"{event.player} just died{cause}."
+        else:
+            title = f" [{event.detail}]" if event.detail else ""
+            if lang == "es":
+                verb = "completó el desafío" if event.tier == "challenge" else "alcanzó la meta"
+                fact = f"Evento verificado del servidor: {event.player} {verb}{title}."
+                trigger = f"{event.player} {verb}{title}."
+            else:
+                verb = "completed the challenge" if event.tier == "challenge" else "reached the goal"
+                fact = f"Verified server event: {event.player} {verb}{title}."
+                trigger = f"{event.player} {verb}{title}."
+        admitted = self.oracle.submit(
+            event.player, trigger, started,
+            event_prompt=fact,
+            question_override=trigger,
+            language_override=lang,
+            event_reaction=reaction,
+        )
+        if admitted:
+            self.recent[fingerprint] = deadline
+        return admitted
+
     async def close(self):
         await self.oracle.close()
         self.recent.clear()

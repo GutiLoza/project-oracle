@@ -63,13 +63,31 @@ class Oracle:
 
     def submit(self, player, message, started, *, repair_item=None, repair_token=None, event_prompt=None,
                begin_conversation=None, question_override=None, language_override=None, indirect_mention=False,
-               room_chat=(), server_events="", npc_interact=False):
-        """Handle a request, returning an admission decision for NPC interactions."""
+               room_chat=(), server_events="", npc_interact=False, event_reaction=""):
+        """Handle a request, returning an admission decision for NPC interactions and event reactions."""
         if self.closed:
-            return False if npc_interact else None
+            return False if (npc_interact or event_reaction) else None
         question = question_override if question_override is not None else addressed_question(message)
         if not question:
-            return False if npc_interact else None
+            return False if (npc_interact or event_reaction) else None
+
+        if event_reaction:
+            lang = language_override if language_override in ("es", "en") else "es"
+            if self.pending or self.slot.locked():
+                elapsed = asyncio.get_running_loop().time() - started
+                self.report(event="event_reaction_busy", reaction=event_reaction,
+                            elapsed_s=round(elapsed, 4), sent=False)
+                return False
+            fact = event_prompt if isinstance(event_prompt, str) else ""
+            route = CharacterPrompt(
+                lang, question, fact=fact,
+                speaker=player,
+                event_reaction=event_reaction,
+            )
+            task = asyncio.create_task(self.serve(player, route, started))
+            self.pending[player] = task
+            task.add_done_callback(lambda _: self.pending.pop(player))
+            return True
 
         if npc_interact:
             lang = language_override if language_override in ("es", "en") else "es"
@@ -263,8 +281,9 @@ class Oracle:
                 "backend_s": None if job.finished is None else round(job.finished - job.backend_started, 4),
             }
 
+        is_event_reaction = isinstance(route, CharacterPrompt) and bool(route.event_reaction)
         checking = asyncio.create_task(check())
-        notice = None if self.public_chat else asyncio.create_task(waiting_notice())
+        notice = None if (self.public_chat or is_event_reaction) else asyncio.create_task(waiting_notice())
         try:
             await asyncio.wait({checking}, timeout=max(0, work_deadline - loop.time()))
             if not checking.done() or loop.time() >= work_deadline:
@@ -272,16 +291,30 @@ class Oracle:
             reply = checking.result()
             if reply:
                 self.deliver(player, "generated", reply, started, prompt=route, **metrics())
+            elif is_event_reaction:
+                self.report(event="event_reaction_dropped", reaction=route.event_reaction,
+                            reason="model_abstained", elapsed_s=round(loop.time() - started, 4),
+                            sent=False, **metrics())
             else:
                 self.fallback(player, route.language, "model_abstained", started, **metrics())
         except asyncio.TimeoutError:
             timings = metrics()
             if job.backend_started is None:
                 timings["queue_s"] = round(loop.time() - started, 4)
-            self.fallback(player, route.language, "timeout", started, cancelled=not checking.done(), **timings)
+            if is_event_reaction:
+                self.report(event="event_reaction_dropped", reaction=route.event_reaction,
+                            reason="timeout", elapsed_s=round(loop.time() - started, 4),
+                            sent=False, cancelled=not checking.done(), **timings)
+            else:
+                self.fallback(player, route.language, "timeout", started, cancelled=not checking.done(), **timings)
         except (InferenceError, OSError, ValueError) as error:
             code = str(error) if isinstance(error, InferenceError) else type(error).__name__
-            self.fallback(player, route.language, "backend_error", started, error=code, **metrics())
+            if is_event_reaction:
+                self.report(event="event_reaction_dropped", reaction=route.event_reaction,
+                            reason="backend_error", error=code,
+                            elapsed_s=round(loop.time() - started, 4), sent=False, **metrics())
+            else:
+                self.fallback(player, route.language, "backend_error", started, error=code, **metrics())
         finally:
             checking.cancel()
             if notice is not None:
